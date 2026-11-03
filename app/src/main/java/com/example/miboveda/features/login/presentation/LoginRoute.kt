@@ -31,7 +31,9 @@ import com.example.miboveda.features.login.presentation.views.LoginScreen
 import kotlinx.coroutines.launch
 
 @Composable
-fun LoginRoute(viewModel: LoginViewModel) {
+fun LoginRoute(
+    viewModel: LoginViewModel,
+) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -58,19 +60,23 @@ fun LoginRoute(viewModel: LoginViewModel) {
         }
     }
 
-    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        val user = uiState.user
-        when {
-            uiState.isRestoringSession -> Unit // solo fondo: evita el parpadeo del login
-            user == null -> LoginScreen(
-                isLoading = uiState.isLoading,
-                onGoogleSignInClick = { scope.launch { viewModel.signInWithGoogle(context) } },
-            )
-            else -> AuthenticatedScreen(
-                user = user,
-                driveStatus = uiState.driveStatus,
-                isDriveBusy = uiState.isDriveBusy,
-                onConnectDriveClick = {
+    //LaunchedEffect(uiState.user) {
+    //    if (uiState.user != null) onAuthenticated()
+    //}
+
+    // Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+    //     val user = uiState.user
+    //     when {
+    //         uiState.isRestoringSession -> Unit // solo fondo: evita el parpadeo del login
+    //         user == null -> LoginScreen(
+    //             isLoading = uiState.isLoading,
+    //             onGoogleSignInClick = { scope.launch { viewModel.signInWithGoogle(context) } },
+    //         )
+    //         else -> AuthenticatedScreen(
+    //             user = user,
+    //             driveStatus = uiState.driveStatus,
+    //             isDriveBusy = uiState.isDriveBusy,
+    /*            onConnectDriveClick = {
                     scope.launch {
                         viewModel.connectDrive(context)?.let { consent ->
                             driveConsentLauncher.launch(
@@ -96,7 +102,7 @@ fun LoginRoute(viewModel: LoginViewModel) {
                 contentColor = MaterialTheme.colorScheme.onSurface,
             )
         }
-    }
+    } */
 }
 
 @StringRes

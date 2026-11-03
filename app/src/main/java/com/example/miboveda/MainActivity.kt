@@ -8,17 +8,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.miboveda.features.login.data.DataStoreSessionRepository
 import com.example.miboveda.features.login.data.GoogleAuthRepository
 import com.example.miboveda.features.login.data.GoogleDriveAuthorizationRepository
-import com.example.miboveda.features.login.presentation.LoginRoute
 import com.example.miboveda.features.login.presentation.LoginViewModel
-import com.example.miboveda.features.home.presentation.states.SampleHomeState
-import com.example.miboveda.features.home.presentation.views.HomeScreen
-import com.example.miboveda.features.login.presentation.views.LoginScreen
 import com.example.miboveda.ui.theme.MiBovedaTheme
 
 class MainActivity : ComponentActivity() {
@@ -38,7 +33,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             MiBovedaTheme {
-                MainScreen()
+                MainScreen(loginViewModelFactory)
             }
         }
     }

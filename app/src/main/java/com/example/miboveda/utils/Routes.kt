@@ -1,15 +1,10 @@
 package com.example.miboveda.utils
 
-
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.ui.graphics.vector.ImageVector
 import com.example.miboveda.R
 import kotlinx.serialization.Serializable
 
 // Cada pantalla tiene su ruta. Son objetos porque no reciben argumentos.
+@Serializable object Login
 @Serializable object Home
 @Serializable object Scan
 @Serializable object Receipts
