@@ -4,10 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.runtime.remember
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
@@ -16,6 +13,8 @@ import com.example.miboveda.features.login.data.GoogleAuthRepository
 import com.example.miboveda.features.login.data.GoogleDriveAuthorizationRepository
 import com.example.miboveda.features.login.presentation.LoginRoute
 import com.example.miboveda.features.login.presentation.LoginViewModel
+import com.example.miboveda.features.receipts.data.FacturaRepository
+import com.example.miboveda.features.receipts.data.local.AppDatabase
 import com.example.miboveda.ui.theme.MiBovedaTheme
 
 class MainActivity : ComponentActivity() {
@@ -35,24 +34,14 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             MiBovedaTheme {
-                LoginRoute(viewModel = viewModel<LoginViewModel>(factory = loginViewModelFactory))
+                val facturaRepository = remember {
+                    FacturaRepository(AppDatabase.get(applicationContext).facturaDao())
+                }
+                LoginRoute(
+                    viewModel = viewModel<LoginViewModel>(factory = loginViewModelFactory),
+                    facturaRepository = facturaRepository,
+                )
             }
         }
-    }
-}
-
-@Composable
-fun Greeting(name: String, modifier: Modifier = Modifier) {
-    Text(
-        text = "Hello $name!",
-        modifier = modifier
-    )
-}
-
-@Preview(showBackground = true)
-@Composable
-fun GreetingPreview() {
-    MiBovedaTheme {
-        Greeting("Android")
     }
 }

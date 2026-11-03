@@ -20,4 +20,58 @@
     <string name="drive_error_unavailable">No hay conexión en este momento. Inténtalo de nuevo cuando vuelvas a tener internet.</string>
     <string name="drive_error_unknown">No pudimos completar la operación con Google Drive. Inténtalo de nuevo.</string>
 
+    <string name="nav_home">Inicio</string>
+    <string name="nav_receipts">Recibos</string>
+    <string name="nav_scan">Escanear</string>
+    <string name="nav_reports">Reportes</string>
+    <string name="nav_profile">Perfil</string>
+
+    <string name="scan_title">Digitaliza un recibo</string>
+    <string name="scan_subtitle">Extraemos comercio, fecha, impuestos y total con OCR.</string>
+    <string name="scan_action">Escanear recibo</string>
+    <string name="vault_label">MI BÓVEDA</string>
+    <string name="vault_greeting">Hola, %1$s</string>
+    <string name="vault_spent_title">Gastos digitalizados · %1$s</string>
+    <string name="vault_receipts_saved">%1$s recibos guardados</string>
+    <string name="vault_vat">IVA: %1$s</string>
+    <string name="cd_notifications">Notificaciones</string>
+    <string name="chart_title">Gastos mensuales</string>
+    <string name="cd_chart">Gráfico de barras de gastos por mes</string>
+    <string name="recent_title">Recibos recientes</string>
+    <string name="see_all">Ver todos</string>
+
+    <string name="review_title">Revisa tu recibo</string>
+    <string name="review_ocr_done">OCR completado</string>
+    <string name="review_ocr_done_desc">Revisa los datos antes de guardar en Mi Bóveda.</string>
+    <string name="review_label_establecimiento">Establecimiento</string>
+    <string name="review_label_nit">NIT</string>
+    <string name="review_label_fecha">Fecha</string>
+    <string name="review_label_numero">Número de factura</string>
+    <string name="review_label_subtotal">Subtotal</string>
+    <string name="review_label_iva">IVA</string>
+    <string name="review_label_total">Total</string>
+    <string name="review_label_categoria">Categoría</string>
+    <string name="review_save">Guardar en Mi Bóveda</string>
+    <string name="review_rescan">Volver a escanear</string>
+    <string name="review_saving">Guardando…</string>
+    <string name="review_saved">Factura guardada</string>
+
+    <string name="receipts_title">Recibos</string>
+    <string name="receipts_subtitle">Tus comprobantes, en un solo lugar</string>
+    <string name="receipts_summary">%1$s recibos</string>
+    <string name="receipts_summary_sub">Guardados en tu bóveda · %1$s</string>
+    <string name="receipts_search_hint">Buscar comercio o valor</string>
+    <string name="receipts_filter_all">Todos</string>
+    <string name="receipts_filter_category">Categoría</string>
+    <string name="receipts_filter_date">Fecha</string>
+    <string name="receipts_empty">Aún no tienes facturas. Escanea tu primer recibo.</string>
+    <string name="receipts_older">Ver meses anteriores</string>
+
+    <string name="reports_title">Reportes</string>
+    <string name="reports_subtitle">Una mirada clara a tus gastos</string>
+    <string name="reports_total_spent">Total gastado</string>
+    <string name="reports_by_category">Gastos por categoría</string>
+    <string name="reports_vat">IVA acumulado · %1$s</string>
+    <string name="reports_vat_note">Según tus %1$s recibos. No es una declaración DIAN.</string>
+
 </resources>

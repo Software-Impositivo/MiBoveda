@@ -25,13 +25,17 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.miboveda.R
+import com.example.miboveda.MainScreen
 import com.example.miboveda.features.login.domain.model.SignInFailure
-import com.example.miboveda.features.login.presentation.views.AuthenticatedScreen
 import com.example.miboveda.features.login.presentation.views.LoginScreen
+import com.example.miboveda.features.receipts.data.FacturaRepository
 import kotlinx.coroutines.launch
 
 @Composable
-fun LoginRoute(viewModel: LoginViewModel) {
+fun LoginRoute(
+    viewModel: LoginViewModel,
+    facturaRepository: FacturaRepository,
+) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -66,11 +70,11 @@ fun LoginRoute(viewModel: LoginViewModel) {
                 isLoading = uiState.isLoading,
                 onGoogleSignInClick = { scope.launch { viewModel.signInWithGoogle(context) } },
             )
-            else -> AuthenticatedScreen(
+            else -> MainScreen(
                 user = user,
+                facturaRepository = facturaRepository,
                 driveStatus = uiState.driveStatus,
-                isDriveBusy = uiState.isDriveBusy,
-                onConnectDriveClick = {
+                onConnectDrive = {
                     scope.launch {
                         viewModel.connectDrive(context)?.let { consent ->
                             driveConsentLauncher.launch(
@@ -79,8 +83,8 @@ fun LoginRoute(viewModel: LoginViewModel) {
                         }
                     }
                 },
-                onDisconnectDriveClick = { scope.launch { viewModel.disconnectDrive(context) } },
-                onSignOutClick = { scope.launch { viewModel.signOut(context) } },
+                onDisconnectDrive = { scope.launch { viewModel.disconnectDrive(context) } },
+                onSignOut = { scope.launch { viewModel.signOut(context) } },
             )
         }
         SnackbarHost(
