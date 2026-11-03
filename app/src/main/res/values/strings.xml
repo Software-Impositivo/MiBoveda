@@ -22,4 +22,23 @@
     <string name="nav_scan">Escanear</string>
     <string name="nav_reports">Reportes</string>
     <string name="nav_profile">Perfil</string>
+
+    <string name="login_error_not_configured">El inicio de sesión con Google no está configurado.</string>
+    <string name="login_error_no_google_account">No hay una cuenta de Google en este dispositivo. Agrega una en Ajustes e inténtalo de nuevo.</string>
+    <string name="login_error_interrupted">Se interrumpió el inicio de sesión. Revisa tu conexión e inténtalo de nuevo.</string>
+    <string name="login_error_unsupported">Este dispositivo no es compatible con el inicio de sesión con Google.</string>
+    <string name="login_error_unknown">No pudimos iniciar sesión. Inténtalo de nuevo.</string>
+
+    <string name="authenticated_title">Sesión iniciada</string>
+    <string name="authenticated_placeholder">Pantalla temporal. Aquí irá el Home de Mi Bóveda.</string>
+    <string name="authenticated_sign_out">Cerrar sesión</string>
+    <string name="drive_status_unknown">Google Drive: sin verificar</string>
+    <string name="drive_status_connected">Google Drive: conectado</string>
+    <string name="drive_status_not_connected">Google Drive: no conectado</string>
+    <string name="drive_connect">Conectar Google Drive</string>
+    <string name="drive_disconnect">Desconectar Google Drive</string>
+    <string name="drive_error_denied">No concediste el permiso de Google Drive. Lo necesitamos para guardar tus facturas en tu propia cuenta.</string>
+    <string name="drive_error_unavailable">No hay conexión en este momento. Inténtalo de nuevo cuando vuelvas a tener internet.</string>
+    <string name="drive_error_unknown">No pudimos completar la operación con Google Drive. Inténtalo de nuevo.</string>
+
 </resources>
