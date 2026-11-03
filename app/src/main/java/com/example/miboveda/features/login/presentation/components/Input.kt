@@ -40,19 +40,19 @@ import android.R.attr.includeFontPadding
 
 
 @Composable
-fun Input(typeField: String) {
+fun Input(typeField: String, value: String? = null) {
 
     Column {
         when (typeField) {
-            "Normal" -> NormalTextField()
+            "Normal" -> NormalTextField(value)
             "Password" -> PasswordTextField()
         }
     }
 }
 
 @Composable
-fun NormalTextField() {
-    var fieldValue by remember { mutableStateOf("") }
+fun NormalTextField(value: String? = null) {
+    var fieldValue by remember { mutableStateOf(value ?: "") }
     val isValid = fieldValue.isNotEmpty() && !fieldValue.contains("@")
     
     OutlinedTextField(
