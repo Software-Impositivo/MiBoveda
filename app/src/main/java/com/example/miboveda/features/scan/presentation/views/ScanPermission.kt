@@ -112,22 +112,18 @@ fun ScanPermission(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             val textToShow = if (cameraPermissionState.status.shouldShowRationale) {
-                // If the user has denied the permission but the rationale can be shown,
-                // then gently explain why the app requires this permission
-                "Whoops! Looks like we need your camera to work our magic!" +
-                        "Don't worry, we just wanna see your pretty face (and maybe some cats).  " +
-                        "Grant us permission and let's get this party started!"
+                // El usuario negó el permiso antes: explicamos por qué es necesario.
+                "Necesitamos la cámara para escanear tus facturas. " +
+                        "Concede el permiso para continuar."
             } else {
-                // If it's the first time the user lands on this feature, or the user
-                // doesn't want to be asked again for this permission, explain that the
-                // permission is required
-                "Hi there! We need your camera to work our magic! ✨\n" +
-                        "Grant us permission and let's get this party started! \uD83C\uDF89"
+                // Primera vez que entra a esta función.
+                "Necesitamos la cámara para escanear tus facturas.\n" +
+                        "Concede el permiso para empezar."
             }
             Text(textToShow, textAlign = TextAlign.Center, color = white)
             Spacer(Modifier.height(16.dp))
             Button(onClick = { cameraPermissionState.launchPermissionRequest() }) {
-                Text("Unleash the Camera!", color = white)
+                Text("Permitir cámara", color = white)
             }
         }
     }

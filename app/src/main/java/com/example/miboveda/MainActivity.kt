@@ -4,42 +4,44 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
-import com.example.miboveda.features.home.presentation.states.SampleHomeState
-import com.example.miboveda.features.home.presentation.views.HomeScreen
-import com.example.miboveda.features.login.presentation.views.LoginScreen
+import androidx.compose.runtime.remember
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.example.miboveda.features.login.data.DataStoreSessionRepository
+import com.example.miboveda.features.login.data.GoogleAuthRepository
+import com.example.miboveda.features.login.data.GoogleDriveAuthorizationRepository
+import com.example.miboveda.features.login.presentation.LoginRoute
+import com.example.miboveda.features.login.presentation.LoginViewModel
+import com.example.miboveda.features.receipts.data.FacturaRepository
+import com.example.miboveda.features.receipts.data.local.AppDatabase
 import com.example.miboveda.ui.theme.MiBovedaTheme
 
 class MainActivity : ComponentActivity() {
+
+    private val loginViewModelFactory = viewModelFactory {
+        initializer {
+            LoginViewModel(
+                authRepository = GoogleAuthRepository(BuildConfig.GOOGLE_WEB_CLIENT_ID),
+                sessionRepository = DataStoreSessionRepository(applicationContext),
+                driveRepository = GoogleDriveAuthorizationRepository(),
+            )
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
             MiBovedaTheme {
-                MainScreen()
+                val facturaRepository = remember {
+                    FacturaRepository(AppDatabase.get(applicationContext).facturaDao())
+                }
+                LoginRoute(
+                    viewModel = viewModel<LoginViewModel>(factory = loginViewModelFactory),
+                    facturaRepository = facturaRepository,
+                )
             }
         }
-    }
-}
-
-@Composable
-fun Greeting(name: String, modifier: Modifier = Modifier) {
-    Text(
-        text = "Hello $name!",
-        modifier = modifier
-    )
-}
-
-@Preview(showBackground = true)
-@Composable
-fun GreetingPreview() {
-    MiBovedaTheme {
-        Greeting("Android")
     }
 }

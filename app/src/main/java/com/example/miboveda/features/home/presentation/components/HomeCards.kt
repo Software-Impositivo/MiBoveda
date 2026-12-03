@@ -30,7 +30,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.RoundRect
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.res.painterResource
@@ -44,8 +43,8 @@ import com.example.miboveda.R
 import com.example.miboveda.features.home.presentation.states.HomeUiState
 import com.example.miboveda.features.home.presentation.states.MonthBar
 import com.example.miboveda.ui.theme.bigScanButton
-import com.example.miboveda.ui.theme.smallText
 import com.example.miboveda.ui.theme.cardTitle
+import com.example.miboveda.ui.theme.smallText
 import com.example.miboveda.ui.theme.white
 
 private val CardShape = RoundedCornerShape(24.dp)
@@ -88,7 +87,7 @@ internal fun ScanReceiptCard(
                     Text(
                         text = stringResource(R.string.scan_title),
                         style = MaterialTheme.typography.displayLarge,
-                        color = cardTitle
+                        color = cardTitle,
                     )
                     Text(
                         text = stringResource(R.string.scan_subtitle),
@@ -105,8 +104,8 @@ internal fun ScanReceiptCard(
                 shape = RoundedCornerShape(16.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = bigScanButton,
-                    contentColor = MaterialTheme.colorScheme.onSurface
-                )
+                    contentColor = MaterialTheme.colorScheme.onSurface,
+                ),
             ) {
                 Icon(
                     painter = painterResource(R.drawable.ic_camera),
@@ -182,17 +181,10 @@ internal fun VaultCard(
 
             Spacer(Modifier.height(20.dp))
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = stringResource(R.string.vault_spent_title, state.year),
-                    style = MaterialTheme.typography.titleSmall,
-                    modifier = Modifier.weight(1f),
-                )
-                GrowthChip(text = state.growth)
-            }
+            Text(
+                text = stringResource(R.string.vault_spent_title, state.year),
+                style = MaterialTheme.typography.titleSmall,
+            )
 
             Text(
                 text = state.totalSpent,
@@ -221,40 +213,15 @@ internal fun VaultCard(
     }
 }
 
-@Composable
-private fun GrowthChip(text: String, modifier: Modifier = Modifier) {
-    Surface(
-        modifier = modifier,
-        shape = CircleShape,
-        color = white.copy(alpha = 0.16f),
-        contentColor = white,
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_trending_up),
-                contentDescription = null,
-                modifier = Modifier.size(14.dp),
-            )
-            Text(text = text, style = MaterialTheme.typography.labelMedium)
-        }
-    }
-}
-
-// ───────────────────── Ingresos y gastos mensuales ─────────────────────
+// ───────────────────── Gastos mensuales ─────────────────────
 
 private val ChartHeight = 125.dp
 private val BarWidth = 16.dp
-private val BarGap = 4.dp
 private val BarCorner = 4.dp
 
 @Composable
 internal fun MonthlyChartCard(
     months: List<MonthBar>,
-    netBalance: String,
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -265,43 +232,18 @@ internal fun MonthlyChartCard(
         color = colors.surfaceContainer,
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.Top,
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(R.string.chart_title),
-                        style = MaterialTheme.typography.titleSmall,
-                        color = cardTitle,
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        LegendItem(colors.secondary, stringResource(R.string.legend_income))
-                        LegendItem(colors.primaryContainer, stringResource(R.string.legend_expenses))
-                    }
-                }
-                Column(horizontalAlignment = Alignment.End) {
-                    Text(
-                        text = stringResource(R.string.net_balance_label),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.onSurfaceVariant,
-                    )
-                    Text(
-                        text = netBalance,
-                        style = MaterialTheme.typography.titleSmall,
-                        color = bigScanButton,
-                    )
-                }
-            }
+            Text(
+                text = stringResource(R.string.chart_title),
+                style = MaterialTheme.typography.titleSmall,
+                color = cardTitle,
+            )
 
             Spacer(Modifier.height(12.dp))
 
             val chartDescription = stringResource(R.string.cd_chart)
             MonthlyBars(
                 months = months,
-                incomeColor = colors.secondary,
-                expenseColor = colors.primaryContainer,
+                barColor = colors.primaryContainer,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(ChartHeight)
@@ -325,44 +267,25 @@ internal fun MonthlyChartCard(
     }
 }
 
-@Composable
-private fun LegendItem(color: Color, label: String) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        Box(Modifier.size(10.dp).background(color, CircleShape))
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
-}
-
 /** Un único nodo de dibujo: sin un composable por barra. */
 @Composable
 private fun MonthlyBars(
     months: List<MonthBar>,
-    incomeColor: Color,
-    expenseColor: Color,
+    barColor: androidx.compose.ui.graphics.Color,
     modifier: Modifier = Modifier,
 ) {
     Canvas(modifier = modifier) {
         val groupWidth = size.width / months.size
         val barWidth = BarWidth.toPx()
-        val gap = BarGap.toPx()
-        val groupContent = barWidth * 2 + gap
 
         months.forEachIndexed { index, month ->
-            val startX = index * groupWidth + (groupWidth - groupContent) / 2f
-            drawBar(startX, barWidth, month.income * size.height, incomeColor)
-            drawBar(startX + barWidth + gap, barWidth, month.expense * size.height, expenseColor)
+            val startX = index * groupWidth + (groupWidth - barWidth) / 2f
+            drawBar(startX, barWidth, month.expense * size.height, barColor)
         }
     }
 }
 
-private fun DrawScope.drawBar(x: Float, width: Float, height: Float, color: Color) {
+private fun DrawScope.drawBar(x: Float, width: Float, height: Float, color: androidx.compose.ui.graphics.Color) {
     val radius = CornerRadius(BarCorner.toPx())
     val path = Path().apply {
         addRoundRect(

@@ -2,8 +2,7 @@ package com.example.miboveda.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Colores de Mi Bóveda
-// Light
+// Colores de Mi Bóveda — Light
 val mainBglight: Color = Color(0xFFBDE6CB)
 val titlesGreen: Color = Color(0xFF0E5038)
 val labelsGreen: Color = Color(0xFF0B3B2A)
