@@ -37,6 +37,9 @@ import androidx.compose.material.icons.outlined.FlashOff
 import androidx.compose.material.icons.outlined.FlashOn
 import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.TextButton
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -85,6 +88,8 @@ import kotlinx.coroutines.delay
 import java.util.UUID
 import kotlin.time.Duration.Companion.milliseconds
 
+private val PreviewShape = RoundedCornerShape(24.dp)
+
 @OptIn(ExperimentalPermissionsApi::class)
 @Composable
 fun ScanPermission(
@@ -108,7 +113,13 @@ fun ScanPermission(
         )
     } else {
         Column(
-            modifier = modifier.fillMaxSize().wrapContentSize().widthIn(max = 480.dp),
+            modifier = modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background)
+                .safeDrawingPadding()
+                .padding(32.dp)
+                .wrapContentSize()
+                .widthIn(max = 480.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             val textToShow = if (cameraPermissionState.status.shouldShowRationale) {
@@ -120,10 +131,25 @@ fun ScanPermission(
                 "Necesitamos la cámara para escanear tus facturas.\n" +
                         "Concede el permiso para empezar."
             }
-            Text(textToShow, textAlign = TextAlign.Center, color = cardTitle)
-            Spacer(Modifier.height(16.dp))
-            Button(onClick = { cameraPermissionState.launchPermissionRequest() }) {
-                Text("Permitir cámara", color = white)
+            Text(
+                textToShow,
+                textAlign = TextAlign.Center,
+                color = cardTitle,
+                style = MaterialTheme.typography.bodyLarge,
+            )
+            Spacer(Modifier.height(24.dp))
+            Button(
+                onClick = { cameraPermissionState.launchPermissionRequest() },
+                colors = ButtonDefaults.buttonColors(containerColor = bigScanButton, contentColor = white),
+            ) {
+                Text("Permitir cámara")
+            }
+            // Sin cámara igual se puede digitalizar un recibo desde una foto guardada.
+            TextButton(onClick = onOpenGallery) {
+                Text("Elegir una foto de la galería", color = bigScanButton)
+            }
+            TextButton(onClick = onBack) {
+                Text("Volver", color = smallText)
             }
         }
     }
@@ -138,7 +164,7 @@ fun ScanContent(
     onOpenGallery: () -> Unit,
     onHelp: () -> Unit,
     modifier: Modifier = Modifier,
-    statusText: String = "Recibo detectado · Mantén el pulso",
+    hintText: String = "Toca el botón para tomar la foto",
 ) {
     val flashOn by viewModel.flashOn.collectAsStateWithLifecycle()
     Column(
@@ -161,20 +187,27 @@ fun ScanContent(
             Spacer(Modifier.height(12.dp))
 
             Text(
-                text = "Alinea el recibo dentro del marco",
-                style = MaterialTheme.typography.labelSmall,
+                text = "Alinea el recibo completo dentro del recuadro",
+                style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.primary,
             )
 
             Spacer(Modifier.height(16.dp))
 
+            // El recuadro de la cámara ocupa el espacio libre, con borde y esquinas redondeadas.
             CameraPreviewContent(
-                viewModel = viewModel
+                viewModel = viewModel,
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp)
+                    .clip(PreviewShape)
+                    .border(3.dp, MaterialTheme.colorScheme.primary, PreviewShape),
             )
 
             Spacer(Modifier.height(16.dp))
 
-            DetectionChip(text = statusText)
+            HintChip(text = hintText)
 
             Spacer(Modifier.height(20.dp))
         }
@@ -308,51 +341,19 @@ private fun RoundTopButton(
     )
 }
 
-/** Marco con borde verde oscuro y el "papel" interior donde va la cámara. */
+/** Indicación para el usuario. No dice "recibo detectado": la app no detecta el recibo sola. */
 @Composable
-private fun ScanFrame(
-    modifier: Modifier = Modifier,
-    content: @Composable BoxScope.() -> Unit,
-) {
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .border(
-                border = BorderStroke(3.dp, MaterialTheme.colorScheme.primary),
-                shape = RoundedCornerShape(32.dp),
-            )
-            .padding(8.dp)
-            .clip(RoundedCornerShape(24.dp))
-            .background(MaterialTheme.colorScheme.surface),
-        content = content,
-    )
-}
-
-@Composable
-private fun DetectionChip(text: String) {
+private fun HintChip(text: String) {
     Surface(
         shape = CircleShape,
         color = MaterialTheme.colorScheme.surfaceContainer,
     ) {
-        Row(
+        Text(
+            text = text,
             modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Box(
-                Modifier
-                    .size(8.dp)
-                    .background(bigScanButton, CircleShape)
-            )
-            Text(
-                text = text,
-                style = MaterialTheme.typography.labelMedium.copy(
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                ),
-                color = MaterialTheme.colorScheme.primary,
-            )
-        }
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.primary,
+        )
     }
 }
 
@@ -433,115 +434,4 @@ private fun CaptureButton(onClick: () -> Unit) {
                 contentDescription = "Capturar recibo"
             }
     )
-}
-
-/** Recibo de ejemplo (solo para preview / mientras no hay cámara). */
-@Composable
-private fun BoxScope.SampleReceipt() {
-    Column(
-        modifier = Modifier
-            .align(Alignment.TopCenter)
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 28.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(
-            text = "ÉXITO",
-            style = MaterialTheme.typography.titleLarge.copy(
-                fontWeight = FontWeight.Black,
-                fontSize = 22.sp,
-            ),
-            color = cardTitle,
-        )
-        Spacer(Modifier.height(6.dp))
-        ReceiptSmallText("Almacenes Éxito S.A.")
-        ReceiptSmallText("NIT 890.900.608-9")
-
-        Spacer(Modifier.height(16.dp))
-        ReceiptDivider()
-        Spacer(Modifier.height(12.dp))
-
-        ReceiptRow("FACTURA", "FE 482719", labelMuted = true, valueBold = true)
-        Spacer(Modifier.height(8.dp))
-        ReceiptRow("FECHA", "09/09/2026 · 11:42", labelMuted = true, valueBold = true)
-
-        Spacer(Modifier.height(12.dp))
-        ReceiptDivider()
-        Spacer(Modifier.height(12.dp))
-
-        ReceiptRow("Café molido 500 g", "$18.900")
-        Spacer(Modifier.height(6.dp))
-        ReceiptRow("Leche entera x 6", "$24.600")
-        Spacer(Modifier.height(6.dp))
-        ReceiptRow("Pan artesanal", "$9.500")
-
-        Spacer(Modifier.height(12.dp))
-        ReceiptDivider()
-        Spacer(Modifier.height(12.dp))
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = "TOTAL",
-                style = MaterialTheme.typography.bodySmall.copy(
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                ),
-                color = cardTitle,
-            )
-            Text(
-                text = "$53.000",
-                style = MaterialTheme.typography.titleLarge.copy(fontSize = 22.sp),
-                color = cardTitle,
-            )
-        }
-
-        Spacer(Modifier.height(16.dp))
-        ReceiptSmallText("Documento válido para la DIAN")
-    }
-}
-
-@Composable
-private fun ReceiptSmallText(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
-        color = smallText,
-        textAlign = TextAlign.Center,
-    )
-}
-
-@Composable
-private fun ReceiptDivider() {
-    HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.6f))
-}
-
-@Composable
-private fun ReceiptRow(
-    label: String,
-    value: String,
-    labelMuted: Boolean = false,
-    valueBold: Boolean = false,
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
-            color = if (labelMuted) smallText else cardTitle,
-        )
-        Text(
-            text = value,
-            style = MaterialTheme.typography.bodySmall.copy(
-                fontSize = 12.sp,
-                fontWeight = if (valueBold) FontWeight.Bold else FontWeight.Normal,
-            ),
-            color = cardTitle,
-        )
-    }
 }

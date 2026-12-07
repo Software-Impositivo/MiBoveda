@@ -1,10 +1,14 @@
-package com.example.miboveda.features.receipts.domain.model
+package com.example.miboveda.features.receipts.presentation
 
 import android.content.Context
+import com.example.miboveda.features.receipts.domain.model.Categoria
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 
 /**
+ * Contenedor de estado de las categorías (por eso vive en presentation y no en domain:
+ * usa estado de Compose y SharedPreferences).
+ *
  * Categorías de gasto: las 8 base (enum [Categoria], renombrables) más las que el
  * usuario agrega. Los nombres personalizados y las categorías extra se guardan en
  * SharedPreferences. `mutableStateMapOf` / `mutableStateListOf` son snapshots de
@@ -25,7 +29,18 @@ object CategoriaStore {
     // Nombres (ids) de categorías agregadas por el usuario.
     private val customIds = mutableStateListOf<String>()
 
+    @Volatile
+    private var initialized = false
+
+    /**
+     * Carga los nombres guardados. Solo la primera vez: después el estado en memoria ya está al
+     * día (rename/add/remove actualizan memoria y disco), y la sincronización en segundo plano
+     * también lo llama sin pisar lo que muestra la pantalla.
+     */
+    @Synchronized
     fun init(context: Context) {
+        if (initialized) return
+        initialized = true
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         Categoria.entries.forEach { c ->
             prefs.getString(KEY_OVERRIDE_PREFIX + c.name, null)?.let { overrides[c.name] = it }

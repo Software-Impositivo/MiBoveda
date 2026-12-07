@@ -3,6 +3,15 @@ package com.example.miboveda
 import android.content.Context
 import android.net.Uri
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.work.WorkInfo
+import androidx.work.WorkManager
+import com.example.miboveda.features.backup.ZipImporter
+import com.example.miboveda.features.sync.RestoreWorker
+import java.util.UUID
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -64,7 +73,6 @@ import com.example.miboveda.features.home.presentation.views.HomeScreen
 import com.example.miboveda.features.login.domain.model.AuthUser
 import com.example.miboveda.features.login.presentation.DriveStatus
 import com.example.miboveda.features.export.DataExporter
-import com.example.miboveda.features.export.ExportFormat
 import com.example.miboveda.features.ocr.ReceiptReviewScreen
 import com.example.miboveda.features.profile.presentation.views.CategoryEditorScreen
 import com.example.miboveda.features.profile.presentation.views.ProfileScreen
@@ -91,6 +99,10 @@ import com.example.miboveda.utils.topLevelRoutes
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
+
+/** Cantidad de facturas que se muestran en "Recibos recientes" del inicio. */
+private const val RECENT_RECEIPTS = 5
 
 /**
  * Navega a una pestaña de primer nivel con el patrón oficial de bottom-nav:
@@ -140,13 +152,22 @@ fun MainScreen(
     // Id de la factura que se está editando, o -1 si no hay edición activa.
     var editingId by remember { mutableLongStateOf(-1L) }
 
-    // Diálogo de exportación de datos.
-    var showExportDialog by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
-    val scanViewModel = remember { ScanViewModel() }
+    // ViewModel real (no `remember`): sobrevive a la rotación y libera su hilo de cámara en onCleared().
+    val scanViewModel: ScanViewModel = viewModel()
     val context = LocalContext.current
     val captureResult by scanViewModel.captureResult.collectAsStateWithLifecycle()
+
+    // Sube lo pendiente (o lo que falló antes) al abrir la app y cada vez que cambia el permiso de Drive.
+    LaunchedEffect(user.email, driveStatus) {
+        SyncScheduler.enqueue(context, user.email)
+    }
+
+    // Limpia fotos de recibos que quedaron sin factura (p. ej. si se cerró la app en plena revisión).
+    LaunchedEffect(Unit) {
+        receiptsViewModel.cleanOrphanImages(context.filesDir)
+    }
 
     // Selector de imágenes de la galería (photo picker de Android).
     var showHelpDialog by remember { mutableStateOf(false) }
@@ -164,9 +185,9 @@ fun MainScreen(
             title = { Text("Ayuda para escanear") },
             text = {
                 Text(
-                    "Coloca el recibo completo dentro del marco y evita sombras o reflejos. " +
-                        "Mantén el pulso hasta que se tome la foto. También puedes elegir una " +
-                        "foto ya guardada con el botón de la galería.",
+                    "Coloca el recibo completo dentro del recuadro y evita sombras o reflejos. " +
+                        "Toca el botón de captura y mantén el teléfono quieto. También puedes " +
+                        "elegir una foto ya guardada con el botón de la galería.",
                 )
             },
             confirmButton = {
@@ -175,42 +196,87 @@ fun MainScreen(
         )
     }
 
-    if (showExportDialog) {
-        AlertDialog(
-            onDismissRequest = { showExportDialog = false },
-            title = { Text("Exportar datos") },
-            text = {
-                Column {
-                    Text("Elige el formato de exportación de tus facturas.")
-                    Spacer(Modifier.height(12.dp))
-                    ExportFormat.entries.forEach { format ->
-                        Text(
-                            text = format.label,
-                            color = cardTitle,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable {
-                                    showExportDialog = false
-                                    scope.launch {
-                                        withContext(Dispatchers.IO) {
-                                            DataExporter.export(context, facturas, format)
-                                        }
-                                        Toast.makeText(
-                                            context,
-                                            "Exportación ${format.label} guardada en Descargas",
-                                            Toast.LENGTH_LONG,
-                                        ).show()
-                                    }
-                                }
-                                .padding(vertical = 10.dp),
-                        )
+    // Exporta a Descargas un ZIP con un Excel por año, las fotos y facturas.json.
+    var isExporting by remember { mutableStateOf(false) }
+    val exportData: () -> Unit = exportData@{
+        if (isExporting) return@exportData
+        if (facturas.isEmpty()) {
+            Toast.makeText(context, "No hay facturas para exportar", Toast.LENGTH_SHORT).show()
+            return@exportData
+        }
+        isExporting = true
+        Toast.makeText(context, "Preparando la exportación…", Toast.LENGTH_SHORT).show()
+        scope.launch {
+            val savedName = withContext(Dispatchers.IO) { DataExporter.exportZip(context, facturas) }
+            isExporting = false
+            val message = if (savedName != null) {
+                "Guardado en Descargas: $savedName"
+            } else {
+                "No se pudo exportar. Intenta de nuevo."
+            }
+            Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+        }
+    }
+
+    // Importar ZIP: el usuario elige un respaldo exportado antes (de este u otro teléfono).
+    var isImporting by remember { mutableStateOf(false) }
+    val zipImporter = remember(facturaRepository) { ZipImporter(context.applicationContext, facturaRepository) }
+    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        isImporting = true
+        Toast.makeText(context, "Importando respaldo…", Toast.LENGTH_SHORT).show()
+        scope.launch {
+            val result = withContext(Dispatchers.IO) { zipImporter.import(uri, user.email) }
+            isImporting = false
+            val message = when (result) {
+                is ZipImporter.Result.Error -> result.message
+                is ZipImporter.Result.Imported -> {
+                    if (result.added > 0) SyncScheduler.enqueue(context, user.email)
+                    when {
+                        result.added == 0 -> "Todas las facturas del ZIP ya estaban en el teléfono."
+                        result.skipped == 0 -> "Se importaron ${result.added} facturas."
+                        else -> "Se importaron ${result.added} facturas (${result.skipped} ya estaban)."
                     }
                 }
-            },
-            confirmButton = {
-                TextButton(onClick = { showExportDialog = false }) { Text("Cerrar") }
-            },
-        )
+            }
+            Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+        }
+    }
+    val importZip: () -> Unit = {
+        if (!isImporting) {
+            // Algunos exploradores de archivos marcan los ZIP como "octet-stream".
+            importLauncher.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream"))
+        }
+    }
+
+    // Restaurar desde Drive: lee las hojas "Mi Bóveda AAAA" y descarga las fotos.
+    var restoreWorkId by rememberSaveable { mutableStateOf<String?>(null) }
+    val restoreFromDrive: () -> Unit = {
+        if (restoreWorkId == null) {
+            Toast.makeText(context, "Buscando tu respaldo en Google Drive…", Toast.LENGTH_SHORT).show()
+            restoreWorkId = SyncScheduler.enqueueRestore(context, user.email).toString()
+        }
+    }
+    restoreWorkId?.let { id ->
+        LaunchedEffect(id) {
+            WorkManager.getInstance(context).getWorkInfoByIdFlow(UUID.fromString(id))
+                .filterNotNull()
+                .first { it.state.isFinished }
+                .let { info ->
+                    val message = when (info.state) {
+                        WorkInfo.State.SUCCEEDED -> {
+                            val restored = info.outputData.getInt(RestoreWorker.KEY_RESTORED, 0)
+                            if (restored == 0) "No había facturas nuevas para restaurar."
+                            else "Se restauraron $restored facturas desde Google Drive."
+                        }
+                        WorkInfo.State.FAILED -> info.outputData.getString(RestoreWorker.KEY_ERROR)
+                            ?: "No se pudo restaurar desde Google Drive."
+                        else -> null
+                    }
+                    message?.let { Toast.makeText(context, it, Toast.LENGTH_LONG).show() }
+                }
+            restoreWorkId = null
+        }
     }
 
     LaunchedEffect(captureResult) {
@@ -314,19 +380,30 @@ fun MainScreen(
             }
         },
     ) { innerPadding ->
+        // Las pestañas reciben los márgenes del Scaffold. Las pantallas de pantalla completa
+        // (escáner, revisión, editor de categorías) aplican sus propios márgenes de sistema,
+        // así que aquí no se suman otra vez (antes quedaba doble espacio arriba).
         NavHost(
             navController = navController,
             startDestination = Home,
             modifier = Modifier.padding(
-                top = innerPadding.calculateTopPadding(),
+                top = if (showBottomBar) innerPadding.calculateTopPadding() else 0.dp,
                 bottom = if (showBottomBar) innerPadding.calculateBottomPadding() else 0.dp,
             ),
         ) {
             composable<Home> {
+                val recent = remember(facturas) {
+                    facturas.sortedByDescending { it.createdAt }.take(RECENT_RECEIPTS)
+                }
                 HomeScreen(
                     state = buildHomeUiState(userName, facturas),
+                    recentReceipts = recent,
                     onScanClick = { navController.navigateToTab(Scan) },
                     onSeeAllClick = { navController.navigateToTab(Receipts) },
+                    onReceiptClick = { factura ->
+                        editingId = factura.id
+                        navController.navigate(ReceiptEdit(factura.id))
+                    },
                 )
             }
             composable<Receipts> {
@@ -363,7 +440,10 @@ fun MainScreen(
                     driveStatus = driveStatus,
                     onConnectDrive = onConnectDrive,
                     onDisconnectDrive = onDisconnectDrive,
-                    onExportData = { showExportDialog = true },
+                    onExportData = exportData,
+                    onImportZip = importZip,
+                    onRestoreFromDrive = restoreFromDrive,
+                    isRestoring = restoreWorkId != null,
                     onEditCategories = { navController.navigate(CategoryEditor) },
                     onSignOut = onSignOut,
                 )
@@ -375,9 +455,16 @@ fun MainScreen(
             }
             composable<ReceiptReview> { entry ->
                 val args = entry.toRoute<ReceiptReview>()
+                // Si el usuario sale sin guardar, la foto ya no sirve: se borra.
+                val discardAndBack = {
+                    File(args.path).delete()
+                    navController.popBackStack()
+                    Unit
+                }
+                BackHandler(onBack = discardAndBack)
                 ReceiptReviewScreen(
                     imagePath = args.path,
-                    onBack = { navController.popBackStack() },
+                    onBack = discardAndBack,
                     onSave = { draft ->
                         receiptsViewModel.save(draft, args.path)
                     },
@@ -397,12 +484,25 @@ fun MainScreen(
                         onSave = { draft ->
                             receiptsViewModel.update(factura.id, draft)
                         },
+                        onDelete = {
+                            // Primero salimos de la pantalla y luego borramos, para no quedarnos
+                            // mostrando una factura que ya no existe.
+                            editingId = -1L
+                            navController.popBackStack()
+                            // Al terminar, sincroniza para quitar también su fila de la hoja de Google.
+                            val appContext = context.applicationContext
+                            receiptsViewModel.delete(factura.id) { SyncScheduler.enqueue(appContext, user.email) }
+                            Toast.makeText(context, "Factura eliminada", Toast.LENGTH_SHORT).show()
+                        },
                     )
                 } else {
-                    // La factura ya no existe (p. ej. borrada): volvemos.
+                    // La factura ya no existe (p. ej. borrada): volvemos, solo si esta pantalla
+                    // sigue siendo la actual (durante la animación de salida no hay que hacer pop otra vez).
                     LaunchedEffect(Unit) {
-                        editingId = -1L
-                        navController.popBackStack()
+                        if (navController.currentBackStackEntry?.id == entry.id) {
+                            editingId = -1L
+                            navController.popBackStack()
+                        }
                     }
                 }
             }
@@ -414,17 +514,17 @@ fun MainScreen(
  * Copia una imagen elegida desde la galería (uri) a un archivo interno temporal
  * para que el OCR pueda leerla igual que una foto tomada con la cámara.
  */
-private fun copyUriToInternalFile(context: Context, uri: Uri): java.io.File? {
+private fun copyUriToInternalFile(context: Context, uri: Uri): File? {
+    val file = File(
+        context.filesDir,
+        "${FacturaRepository.RECEIPT_FILE_PREFIX}galeria_${System.currentTimeMillis()}.jpg",
+    )
     return try {
-        val file = java.io.File(
-            context.filesDir,
-            "recibo_galeria_${System.currentTimeMillis()}.jpg",
-        )
-        context.contentResolver.openInputStream(uri)?.use { input ->
-            file.outputStream().use { output -> input.copyTo(output) }
-        }
+        val input = context.contentResolver.openInputStream(uri) ?: return null
+        input.use { file.outputStream().use { output -> it.copyTo(output) } }
         file
     } catch (e: Exception) {
+        file.delete() // no dejar una copia a medias
         null
     }
 }

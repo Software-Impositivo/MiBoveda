@@ -1,228 +1,126 @@
 package com.example.miboveda.features.login.presentation.views
 
-import android.graphics.drawable.Icon
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowOutward
-import androidx.compose.material3.Button
-import androidx.compose.material3.Icon
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.googlefonts.GoogleFont
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.miboveda.R
-import com.example.miboveda.features.login.presentation.components.Input
-import com.example.miboveda.ui.theme.mainBglight
+import com.example.miboveda.ui.theme.MiBovedaTheme
+import com.example.miboveda.ui.theme.borderField
+import com.example.miboveda.ui.theme.cardTitle
+import com.example.miboveda.ui.theme.smallText
+import com.example.miboveda.ui.theme.white
 
+/**
+ * Inicio de sesión. La única forma de entrar es con la cuenta de Google: no hay
+ * correo/contraseña propios, así que la pantalla no los muestra.
+ */
 @Composable
 fun LoginScreen(
     isLoading: Boolean = false,
     onGoogleSignInClick: () -> Unit = {},
 ) {
     Column(
-        Modifier.background(color = MaterialTheme.colorScheme.background)
-            .fillMaxWidth()
-            .fillMaxHeight()
-            .padding(horizontal = 20.dp),
-        verticalArrangement = Arrangement.SpaceEvenly,
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .safeDrawingPadding()
+            .padding(horizontal = 32.dp, vertical = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Column(
-            Modifier.fillMaxWidth()
-                .wrapContentHeight(),
-            verticalArrangement = Arrangement.SpaceBetween,
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text(
-                color = MaterialTheme.colorScheme.primary,
-                style = MaterialTheme.typography.titleLarge,
-                text = "Accede a tu Bóveda",
-            )
-            Spacer(Modifier.height(8.dp))
-            Text(
-                color = MaterialTheme.colorScheme.onPrimary,
-                style = MaterialTheme.typography.titleMedium,
-                text = "Ingresa tus credenciales para continuar",
-            )
-        }
-        Column(
-            Modifier.fillMaxWidth()
-                .wrapContentHeight()
-                .padding(horizontal = 24.dp),
-            verticalArrangement = Arrangement.SpaceBetween,
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Column(
-                Modifier.fillMaxWidth()
-                    .wrapContentHeight(),
-                verticalArrangement = Arrangement.SpaceBetween,
-                horizontalAlignment = Alignment.Start,
-            ) {
-                Text(
-                    color = MaterialTheme.colorScheme.onPrimary,
-                    style = MaterialTheme.typography.labelMedium,
-                    text = "Correo electrónico",
-                    textAlign = TextAlign.Left
-                )
-                Spacer(Modifier.height(8.dp))
-                Input("Normal")
-            }
-            Spacer(Modifier.height(20.dp))
-            Column(
-                Modifier.fillMaxWidth()
-                    .wrapContentHeight(),
-                verticalArrangement = Arrangement.SpaceBetween,
-                horizontalAlignment = Alignment.Start,
-            ) {
-                Text(
-                    color = MaterialTheme.colorScheme.onPrimary,
-                    style = MaterialTheme.typography.labelMedium,
-                    text = "Contraseña",
-                    textAlign = TextAlign.Left
-                )
-                Spacer(Modifier.height(8.dp))
-                Input("Password")
-                Spacer(Modifier.height(20.dp))
-                Button(
-                    onClick = { },
-                    modifier = Modifier.fillMaxWidth(),
-                    contentPadding = PaddingValues(all = 12.dp)
-                ) {
-                    Text(
-                        "Entra",
-                        color = Color.White,
-                        style = MaterialTheme.typography.labelMedium
+        Spacer(Modifier.weight(1f))
 
-                    )
-                    Spacer(Modifier.height(10.dp))
-                    Icon(
-                        tint = Color.White,
-                        imageVector = Icons.Default.ArrowOutward,
-                        contentDescription = "Flecha"
-                    )
-                }
-                Spacer(Modifier.height(20.dp))
-                Column(
-                    horizontalAlignment = Alignment.End,
-                    modifier = Modifier.fillMaxWidth()
-                        .wrapContentHeight(),
-                ) {
-                    Text(
-                        text = "¿Olvidaste tu contraseña?",
-                        color = MaterialTheme.colorScheme.onPrimary,
-                        style = MaterialTheme.typography.labelSmall,
-                        textDecoration = TextDecoration.Underline
-                    )
-                }
-            }
-        }
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
+        Image(
+            painter = painterResource(R.drawable.ic_launcher_full),
+            contentDescription = null,
+            modifier = Modifier
+                .size(96.dp)
+                .clip(RoundedCornerShape(24.dp)),
+        )
+        Spacer(Modifier.height(24.dp))
+        Text(
+            text = "Accede a tu Bóveda",
+            style = MaterialTheme.typography.titleLarge,
+            color = cardTitle,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(8.dp))
+        Text(
+            text = "Digitaliza tus recibos y ten tus gastos organizados en un solo lugar.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = smallText,
+            textAlign = TextAlign.Center,
+        )
+
+        Spacer(Modifier.height(40.dp))
+
+        OutlinedButton(
+            onClick = onGoogleSignInClick,
+            enabled = !isLoading,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(56.dp),
+            shape = RoundedCornerShape(16.dp),
+            border = BorderStroke(1.dp, borderField),
+            colors = ButtonDefaults.outlinedButtonColors(
+                containerColor = white,
+                contentColor = cardTitle,
+                disabledContainerColor = white,
+            ),
         ) {
-            Row(
-                modifier = Modifier.weight(1f)
-                    .height(1.dp)
-                    .border(
-                        width = 1.dp,
-                        color = MaterialTheme.colorScheme.onPrimary
-                    ),
-            ) { }
-            Row(
-                modifier = Modifier.weight(1f)
-                    .wrapContentHeight(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center
-            ) {
-                Text(
-                    text = "o continúa con",
-                    color = MaterialTheme.colorScheme.onPrimary,
-                    style = MaterialTheme.typography.labelSmall,
-                    textAlign = TextAlign.End
+            if (isLoading) {
+                CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.dp)
+            } else {
+                Image(
+                    painter = painterResource(R.drawable.ic_google_logo),
+                    contentDescription = null,
+                    modifier = Modifier.size(22.dp),
                 )
             }
-            Row(
-                modifier = Modifier.fillMaxWidth()
-                    .height(1.dp)
-                    .weight(1f)
-                    .border(
-                        width = 1.dp,
-                        color = MaterialTheme.colorScheme.onPrimary
-                    ),
-            ) { }
-        }
-        Column(
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            OutlinedButton(
-                onClick = onGoogleSignInClick,
-                enabled = !isLoading,
-                modifier = Modifier.fillMaxWidth(),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                contentPadding = PaddingValues(12.dp)
-            ) {
-                if (isLoading) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(30.dp),
-                        strokeWidth = 2.dp
-                    )
-                } else {
-                    Image(
-                        painter = painterResource(id = R.drawable.ic_google_logo),
-                        contentDescription = "Logo de Google",
-                        modifier = Modifier.size(30.dp)
-                    )
-                }
-                Spacer(Modifier.width(10.dp))
-                Text(
-                    text = "Google",
-                    color = MaterialTheme.colorScheme.outlineVariant,
-                    style = MaterialTheme.typography.displayMedium
-                )
-            }
-        }
-        Row(
-            modifier = Modifier.fillMaxWidth()
-                .wrapContentHeight(),
-            horizontalArrangement = Arrangement.Center
-        ) {
+            Spacer(Modifier.width(12.dp))
             Text(
-                text = "¿No tienes cuenta?",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onPrimary
-            )
-            Spacer(Modifier.width(5.dp))
-            Text(
-                text = "Crea una aquí",
-                style = MaterialTheme.typography.displayLarge,
-                color = MaterialTheme.colorScheme.primary
+                text = if (isLoading) "Conectando…" else "Continuar con Google",
+                style = MaterialTheme.typography.titleMedium,
             )
         }
+
+        Spacer(Modifier.weight(1f))
+
+        Text(
+            text = "Solo usamos tu nombre y correo de Google. Tus recibos se guardan en tu " +
+                "teléfono y, si lo activas, en tu propio Google Drive.",
+            style = MaterialTheme.typography.bodySmall,
+            color = smallText,
+            textAlign = TextAlign.Center,
+        )
     }
+}
+
+@Preview(showBackground = true, device = "spec:width=390dp,height=844dp")
+@Composable
+private fun LoginScreenPreview() {
+    MiBovedaTheme { LoginScreen() }
 }

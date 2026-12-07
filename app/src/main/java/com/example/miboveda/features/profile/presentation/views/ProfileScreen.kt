@@ -30,6 +30,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.style.TextOverflow
+import coil3.compose.AsyncImage
+import com.example.miboveda.ui.components.ScreenHeader
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -50,6 +54,9 @@ fun ProfileScreen(
     onConnectDrive: () -> Unit,
     onDisconnectDrive: () -> Unit,
     onExportData: () -> Unit,
+    onImportZip: () -> Unit,
+    onRestoreFromDrive: () -> Unit,
+    isRestoring: Boolean,
     onEditCategories: () -> Unit,
     onSignOut: () -> Unit,
     modifier: Modifier = Modifier,
@@ -60,7 +67,10 @@ fun ProfileScreen(
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 24.dp),
     ) {
-        Spacer(Modifier.height(24.dp))
+        ScreenHeader(
+            title = stringResource(R.string.profile_title),
+            subtitle = stringResource(R.string.profile_subtitle),
+        )
 
         // Banner con el nombre del usuario: fondo verde, letras blancas, alineado a la izquierda.
         Surface(
@@ -72,7 +82,8 @@ fun ProfileScreen(
                 modifier = Modifier.padding(20.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                // Círculo con la primera letra del nombre (siempre visible).
+                // Foto de la cuenta de Google. Debajo va la inicial del nombre: se ve mientras
+                // carga la foto o si no hay foto / no hay conexión.
                 Box(
                     modifier = Modifier
                         .size(64.dp)
@@ -84,21 +95,31 @@ fun ProfileScreen(
                         text = fullName.take(1).uppercase(),
                         style = MaterialTheme.typography.headlineMedium,
                         color = bigScanButton,
-                        fontWeight = FontWeight.Bold,
                     )
+                    if (photoUrl != null) {
+                        AsyncImage(
+                            model = photoUrl,
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
                 }
                 Spacer(Modifier.size(16.dp))
-                Column {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = fullName,
                         style = MaterialTheme.typography.headlineSmall,
                         color = white,
-                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                     Text(
                         text = email,
                         style = MaterialTheme.typography.bodyMedium,
                         color = white.copy(alpha = 0.85f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -170,6 +191,21 @@ fun ProfileScreen(
                 )
                 HorizontalDivider(color = Color(0x1A000000))
                 VaultRow(
+                    title = stringResource(R.string.profile_import_zip),
+                    subtitle = stringResource(R.string.profile_import_zip_sub),
+                    onClick = onImportZip,
+                )
+                HorizontalDivider(color = Color(0x1A000000))
+                VaultRow(
+                    title = stringResource(R.string.profile_restore_drive),
+                    subtitle = stringResource(
+                        if (isRestoring) R.string.profile_restore_drive_running else R.string.profile_restore_drive_sub,
+                    ),
+                    onClick = onRestoreFromDrive,
+                    enabled = !isRestoring,
+                )
+                HorizontalDivider(color = Color(0x1A000000))
+                VaultRow(
                     title = stringResource(R.string.profile_edit_categories),
                     subtitle = stringResource(R.string.profile_edit_categories_sub),
                     onClick = onEditCategories,
@@ -206,11 +242,12 @@ private fun VaultRow(
     title: String,
     subtitle: String,
     onClick: () -> Unit,
+    enabled: Boolean = true,
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .clickable(enabled = enabled, onClick = onClick)
             .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

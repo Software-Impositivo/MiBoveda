@@ -7,7 +7,9 @@ import com.example.miboveda.features.receipts.presentation.totalCents
 import com.example.miboveda.features.receipts.presentation.totalIvaCents
 import com.example.miboveda.utils.centsToPesos
 import com.example.miboveda.utils.formatPesos
+import java.time.Instant
 import java.time.Year
+import java.time.ZoneId
 
 /** Valor en 0f..1f relativo a la altura del gráfico (gasto del mes). */
 @Immutable
@@ -44,17 +46,20 @@ fun emptyHomeUiState(userName: String): HomeUiState = HomeUiState(
 
 /** Construye el estado del Home a partir de las facturas guardadas del usuario. */
 fun buildHomeUiState(userName: String, facturas: List<FacturaEntity>): HomeUiState {
-    if (facturas.isEmpty()) return emptyHomeUiState(userName)
-
     val year = Year.now().value
-    val totalCents = facturas.totalCents()
-    val ivaCents = facturas.totalIvaCents()
-    val maxMonthly = facturas.expenseByMonth(year).values.maxOrNull()?.coerceAtLeast(1L) ?: 1L
+    // La tarjeta dice "Gastos digitalizados · <año>": todos los totales son solo de este año.
+    val zone = ZoneId.systemDefault()
+    val thisYear = facturas.filter { Instant.ofEpochMilli(it.fecha).atZone(zone).year == year }
+    if (thisYear.isEmpty()) return emptyHomeUiState(userName)
+
+    val totalCents = thisYear.totalCents()
+    val ivaCents = thisYear.totalIvaCents()
+    val byMonth = thisYear.expenseByMonth(year)
+    val maxMonthly = byMonth.values.maxOrNull()?.coerceAtLeast(1L) ?: 1L
 
     val months = listOf("Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic")
         .mapIndexed { index, label ->
-            val monthValue = index + 1
-            val expense = facturas.expenseByMonth(year)[monthValue] ?: 0L
+            val expense = byMonth[index + 1] ?: 0L
             MonthBar(label, expense.toFloat() / maxMonthly.toFloat())
         }
 
@@ -63,7 +68,7 @@ fun buildHomeUiState(userName: String, facturas: List<FacturaEntity>): HomeUiSta
         year = year.toString(),
         totalSpent = formatPesos(centsToPesos(totalCents)),
         growth = "",
-        receiptCount = facturas.size.toString(),
+        receiptCount = thisYear.size.toString(),
         vat = formatPesos(centsToPesos(ivaCents)),
         months = months,
     )

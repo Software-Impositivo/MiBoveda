@@ -15,7 +15,8 @@ import com.example.miboveda.features.login.presentation.LoginRoute
 import com.example.miboveda.features.login.presentation.LoginViewModel
 import com.example.miboveda.features.receipts.data.FacturaRepository
 import com.example.miboveda.features.receipts.data.local.AppDatabase
-import com.example.miboveda.features.receipts.domain.model.CategoriaStore
+import com.example.miboveda.features.receipts.presentation.CategoriaStore
+import com.example.miboveda.features.sheets.SheetDeletionQueue
 import com.example.miboveda.ui.theme.MiBovedaTheme
 
 class MainActivity : ComponentActivity() {
@@ -37,7 +38,10 @@ class MainActivity : ComponentActivity() {
         setContent {
             MiBovedaTheme {
                 val facturaRepository = remember {
-                    FacturaRepository(AppDatabase.get(applicationContext).facturaDao())
+                    FacturaRepository(
+                        AppDatabase.get(applicationContext).facturaDao(),
+                        SheetDeletionQueue(applicationContext),
+                    )
                 }
                 LoginRoute(
                     viewModel = viewModel<LoginViewModel>(factory = loginViewModelFactory),

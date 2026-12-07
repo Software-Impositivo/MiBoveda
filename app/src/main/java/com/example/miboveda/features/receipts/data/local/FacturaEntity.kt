@@ -53,8 +53,9 @@ data class FacturaEntity(
     val deduccion1pct: String? = null,     // nombre de DeductionStatus
     val motivoDeduccion: String? = null,
     val advertencias: String? = null,
+    /**
+     * true cuando la fila de esta factura en la hoja de Google del año está al día. Se vuelve
+     * false al guardar, editar o subir la foto, para que la sincronización actualice la fila.
+     */
     @ColumnInfo(defaultValue = "0") val hojaSincronizada: Boolean = false,
-) {
-    /** Identificador estable para la hoja de cálculo (no se repite si se reinstala la app). */
-    val sheetRowId: String get() = "MB-$createdAt-$id"
-}
+)

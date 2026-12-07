@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -24,6 +25,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.outlined.DateRange
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -62,7 +64,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import coil3.compose.AsyncImage
 import com.example.miboveda.R
 import com.example.miboveda.features.ocr.parser.DeductionResult
-import com.example.miboveda.features.receipts.domain.model.CategoriaStore
+import com.example.miboveda.features.receipts.presentation.CategoriaStore
 import com.example.miboveda.features.receipts.domain.model.DeductionStatus
 import com.example.miboveda.features.receipts.domain.model.DocumentType
 import com.example.miboveda.features.receipts.domain.model.InvoiceField
@@ -77,6 +79,7 @@ import com.example.miboveda.ui.theme.white
 import java.io.File
 import java.time.Instant
 import java.time.ZoneOffset
+import androidx.compose.material3.ExposedDropdownMenuAnchorType
 
 @Composable
 fun ReceiptReviewScreen(
@@ -85,10 +88,34 @@ fun ReceiptReviewScreen(
     onSave: (ReceiptDraft) -> Unit,
     modifier: Modifier = Modifier,
     editDraft: ReceiptDraft? = null,
+    /** Solo en modo edición: borra la factura. Si es null se muestra "Volver a escanear". */
+    onDelete: (() -> Unit)? = null,
     viewModel: ReceiptReviewViewModel = viewModel(),
 ) {
     val context = LocalContext.current
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    var showDeleteDialog by remember { mutableStateOf(false) }
+
+    if (showDeleteDialog && onDelete != null) {
+        AlertDialog(
+            onDismissRequest = { showDeleteDialog = false },
+            title = { Text(stringResource(R.string.review_delete_title)) },
+            text = { Text(stringResource(R.string.review_delete_message)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    showDeleteDialog = false
+                    onDelete()
+                }) {
+                    Text(stringResource(R.string.review_delete_confirm), color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteDialog = false }) {
+                    Text(stringResource(R.string.review_delete_cancel))
+                }
+            },
+        )
+    }
 
     LaunchedEffect(imagePath, editDraft) {
         if (editDraft != null) {
@@ -103,7 +130,8 @@ fun ReceiptReviewScreen(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
             .statusBarsPadding()
-            .navigationBarsPadding(),
+            .navigationBarsPadding()
+            .imePadding(),
     ) {
         Row(
             modifier = Modifier
@@ -162,8 +190,17 @@ fun ReceiptReviewScreen(
                         enabled = viewModel.isDraftValid(state.draft),
                         onSave = { onSave(state.draft) },
                     )
-                    TextButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) {
-                        Text(text = stringResource(R.string.review_rescan), color = bigScanButton)
+                    if (onDelete != null) {
+                        TextButton(onClick = { showDeleteDialog = true }, modifier = Modifier.fillMaxWidth()) {
+                            Text(
+                                text = stringResource(R.string.review_delete),
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                        }
+                    } else {
+                        TextButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) {
+                            Text(text = stringResource(R.string.review_rescan), color = bigScanButton)
+                        }
                     }
                 }
             }
@@ -504,7 +541,7 @@ private fun <T> OptionSelector(
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
             modifier = Modifier
                 .fillMaxWidth()
-                .menuAnchor(),
+                .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
             colors = miBovedaFieldColors(),
         )
         ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
@@ -537,7 +574,7 @@ private fun CategorySelector(
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
             modifier = Modifier
                 .fillMaxWidth()
-                .menuAnchor(),
+                .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
             colors = miBovedaFieldColors(),
         )
         ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {

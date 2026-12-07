@@ -1,34 +1,26 @@
 package com.example.miboveda.features.receipts.presentation.views
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -39,18 +31,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.miboveda.R
 import com.example.miboveda.features.receipts.data.local.FacturaEntity
-import com.example.miboveda.features.receipts.domain.model.CategoriaStore
-import com.example.miboveda.ui.theme.bigScanButton
+import com.example.miboveda.features.receipts.presentation.CategoriaStore
+import com.example.miboveda.features.receipts.presentation.components.FacturaRow
+import com.example.miboveda.ui.components.ScreenHeader
 import com.example.miboveda.ui.theme.borderField
 import com.example.miboveda.ui.theme.cardTitle
 import com.example.miboveda.ui.theme.smallText
 import com.example.miboveda.utils.centsToPesos
 import com.example.miboveda.utils.formatPesos
-import com.example.miboveda.utils.millisToDisplay
 import java.time.Instant
 import java.time.ZoneId
 import java.time.YearMonth
@@ -86,18 +77,11 @@ fun ReceiptsScreen(
     }
 
     Column(modifier = modifier.fillMaxSize()) {
-        Column(modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp)) {
-            Text(
-                text = stringResource(R.string.receipts_title),
-                style = MaterialTheme.typography.titleLarge,
-                color = cardTitle,
-            )
-            Text(
-                text = stringResource(R.string.receipts_subtitle),
-                style = MaterialTheme.typography.bodySmall,
-                color = smallText,
-            )
-        }
+        ScreenHeader(
+            title = stringResource(R.string.receipts_title),
+            subtitle = stringResource(R.string.receipts_subtitle),
+            modifier = Modifier.padding(horizontal = 24.dp),
+        )
 
         OutlinedTextField(
             value = query,
@@ -167,7 +151,7 @@ fun ReceiptsScreen(
                         )
                     }
                     items(lista, key = { it.id }) { factura ->
-                        FacturaRow(factura, onEdit = onEdit)
+                        FacturaRow(factura = factura, onClick = onEdit)
                     }
                 }
             }
@@ -175,64 +159,6 @@ fun ReceiptsScreen(
     }
 }
 
-@Composable
-private fun FacturaRow(
-    factura: FacturaEntity,
-    onEdit: (FacturaEntity) -> Unit,
-) {
-    val categoriaLabel = CategoriaStore.labelFor(factura.categoria)
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surface,
-    ) {
-        Row(
-            modifier = Modifier.padding(start = 12.dp, end = 4.dp, top = 12.dp, bottom = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .background(MaterialTheme.colorScheme.secondaryContainer, CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = CategoriaStore.labelFor(factura.categoria).take(1).uppercase(),
-                    color = bigScanButton,
-                    fontWeight = FontWeight.Bold,
-                )
-            }
-            Spacer(Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = factura.establecimiento,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = cardTitle,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                Text(
-                    text = "${millisToDisplay(factura.fecha)} · ${categoriaLabel}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = smallText,
-                )
-            }
-            Text(
-                text = formatPesos(centsToPesos(factura.totalCents)),
-                style = MaterialTheme.typography.titleMedium,
-                color = cardTitle,
-                fontWeight = FontWeight.Bold,
-            )
-            IconButton(onClick = { onEdit(factura) }) {
-                Icon(
-                    imageVector = Icons.Outlined.Edit,
-                    contentDescription = "Editar",
-                    tint = bigScanButton,
-                )
-            }
-        }
-    }
-}
-
 private fun YearMonth.toMonthLabel(): String =
-    format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale("es")))
+    format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.forLanguageTag("es")))
         .replaceFirstChar { it.uppercase() }

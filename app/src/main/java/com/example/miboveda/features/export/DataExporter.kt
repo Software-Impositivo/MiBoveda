@@ -2,182 +2,136 @@ package com.example.miboveda.features.export
 
 import android.content.ContentValues
 import android.content.Context
-import android.graphics.pdf.PdfDocument
-import android.graphics.Paint
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
+import com.example.miboveda.features.backup.BackupFile
+import com.example.miboveda.features.backup.BackupJson
+import com.example.miboveda.features.backup.toBackup
 import com.example.miboveda.features.receipts.data.local.FacturaEntity
-import com.example.miboveda.utils.centsToPesos
-import com.example.miboveda.utils.millisToDisplay
-import org.json.JSONArray
-import org.json.JSONObject
+import com.example.miboveda.features.sheets.SheetLayout
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileOutputStream
+import java.io.OutputStream
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
-/** Formatos de exportación disponibles. */
-enum class ExportFormat(val label: String, val mime: String) {
-    CSV("CSV", "text/csv"),
-    JSON("JSON", "application/json"),
-    PDF("PDF", "application/pdf"),
-    ZIP("ZIP (datos + imágenes)", "application/zip"),
-}
-
-/** Genera y guarda el archivo exportado. Devuelve la ruta absoluta o null si falla. */
+/**
+ * Exporta todas las facturas en un ZIP guardado en Descargas:
+ * - `excel/Mi Bóveda AAAA.xlsx`: un Excel por año, igual a la hoja de Google (Resumen + 12 meses).
+ * - `imagenes/factura_<id>.jpg`: la foto de cada factura.
+ * - `facturas.json`: copia completa de los datos. Es lo que lee "Importar ZIP".
+ *
+ * Cada exportación lleva la fecha y hora en el nombre, así no se acumulan copias "(1)", "(2)"….
+ */
 object DataExporter {
 
-    fun export(context: Context, facturas: List<FacturaEntity>, format: ExportFormat): File? {
-        return when (format) {
-            ExportFormat.CSV -> writeFile(context, "miboveda_facturas.csv", format.mime) { os ->
-                os.write(buildCsv(facturas).toByteArray(Charsets.UTF_8))
-            }
-            ExportFormat.JSON -> writeFile(context, "miboveda_facturas.json", format.mime) { os ->
-                os.write(buildJson(facturas).toByteArray(Charsets.UTF_8))
-            }
-            ExportFormat.ZIP -> writeFile(context, "miboveda_respaldo.zip", format.mime) { os ->
-                buildZip(context, facturas, os)
-            }
-            ExportFormat.PDF -> writeFile(context, "miboveda_facturas.pdf", format.mime) { os ->
-                buildPdf(facturas, os)
-            }
+    private const val MIME_ZIP = "application/zip"
+    const val JSON_ENTRY = "facturas.json"
+    const val IMAGES_DIR = "imagenes/"
+
+    /** Devuelve el nombre del archivo guardado, o null si falló. */
+    fun exportZip(context: Context, facturas: List<FacturaEntity>): String? {
+        val stamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd_HHmmss"))
+        return writeToDownloads(context, "miboveda_respaldo_$stamp.zip", MIME_ZIP) { os ->
+            buildZip(facturas, os)
         }
     }
 
-    // ───────────────────────────── CSV ─────────────────────────────
-
-    private fun buildCsv(facturas: List<FacturaEntity>): String {
-        val sb = StringBuilder()
-        sb.append("Establecimiento,NIT,Fecha,NumeroFactura,Subtotal,IVA,Total,Categoria,Estado\n")
-        facturas.forEach { f ->
-            sb.append(csvField(f.establecimiento)).append(',')
-            sb.append(csvField(f.nit)).append(',')
-            sb.append(csvField(millisToDisplay(f.fecha))).append(',')
-            sb.append(csvField(f.numeroFactura)).append(',')
-            sb.append(centsToPesos(f.subtotalCents)).append(',')
-            sb.append(centsToPesos(f.ivaCents)).append(',')
-            sb.append(centsToPesos(f.totalCents)).append(',')
-            sb.append(csvField(f.categoria)).append(',')
-            sb.append(f.estadoSincronizacion).append('\n')
-        }
-        return sb.toString()
-    }
-
-    private fun csvField(value: String): String {
-        val escaped = value.replace("\"", "\"\"")
-        return "\"$escaped\""
-    }
-
-    // ───────────────────────────── JSON ─────────────────────────────
-
-    private fun buildJson(facturas: List<FacturaEntity>): String {
-        val array = JSONArray()
-        facturas.forEach { f ->
-            val obj = JSONObject()
-            obj.put("establecimiento", f.establecimiento)
-            obj.put("nit", f.nit)
-            obj.put("fecha", f.fecha)
-            obj.put("numeroFactura", f.numeroFactura)
-            obj.put("subtotal", f.subtotalCents)
-            obj.put("iva", f.ivaCents)
-            obj.put("total", f.totalCents)
-            obj.put("categoria", f.categoria)
-            obj.put("imagenLocalPath", f.imagenLocalPath)
-            obj.put("driveFileId", f.driveFileId)
-            array.put(obj)
-        }
-        return array.toString(2)
-    }
-
-    // ───────────────────────────── ZIP ─────────────────────────────
-
-    private fun buildZip(context: Context, facturas: List<FacturaEntity>, os: java.io.OutputStream) {
+    private fun buildZip(facturas: List<FacturaEntity>, os: OutputStream) {
         ZipOutputStream(os).use { zip ->
-            zip.putNextEntry(ZipEntry("facturas.json"))
-            zip.write(buildJson(facturas).toByteArray(Charsets.UTF_8))
+            // Datos completos para volver a importar.
+            val backup = BackupFile(
+                exportedAt = System.currentTimeMillis(),
+                facturas = facturas.map { it.toBackup(imagen = zipImageName(it)) },
+            )
+            zip.putNextEntry(ZipEntry(JSON_ENTRY))
+            zip.write(BackupJson.encodeToString(BackupFile.serializer(), backup).toByteArray(Charsets.UTF_8))
             zip.closeEntry()
 
-            facturas.forEachIndexed { index, f ->
-                val image = File(f.imagenLocalPath)
-                if (image.exists()) {
-                    val ext = image.extension.ifBlank { "jpg" }
-                    zip.putNextEntry(ZipEntry("imagenes/factura_${index + 1}.$ext"))
-                    image.inputStream().use { it.copyTo(zip) }
-                    zip.closeEntry()
-                }
+            // Un Excel por año.
+            val updatedAt = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"))
+            facturas.groupBy { SheetLayout.yearOf(it) }.toSortedMap().forEach { (year, delAnio) ->
+                val bytes = ByteArrayOutputStream()
+                XlsxWriter.write(bytes, yearWorkbook(delAnio, updatedAt))
+                zip.putNextEntry(ZipEntry("excel/${SheetLayout.spreadsheetName(year)}.xlsx"))
+                zip.write(bytes.toByteArray())
+                zip.closeEntry()
+            }
+
+            // Fotos.
+            facturas.forEach { f ->
+                val name = zipImageName(f) ?: return@forEach
+                zip.putNextEntry(ZipEntry(name))
+                File(f.imagenLocalPath).inputStream().use { it.copyTo(zip) }
+                zip.closeEntry()
             }
         }
     }
 
-    // ───────────────────────────── PDF ─────────────────────────────
-
-    private fun buildPdf(facturas: List<FacturaEntity>, os: java.io.OutputStream) {
-        val doc = PdfDocument()
-        val titlePaint = Paint().apply {
-            color = android.graphics.Color.rgb(19, 37, 29)
-            textSize = 20f
-            isFakeBoldText = true
+    /** "Resumen" + una pestaña por mes, con las mismas columnas que la hoja de Google. */
+    private fun yearWorkbook(facturas: List<FacturaEntity>, updatedAt: String): List<XlsxWriter.Sheet> {
+        val porMes = facturas.sortedBy { it.fecha }.groupBy { SheetLayout.monthOf(it) }
+        val summary = XlsxWriter.Sheet(
+            name = SheetLayout.SUMMARY_TAB,
+            rows = SheetLayout.summaryRows(lastRow = "1048576"),
+            formulas = true,
+            moneyColumns = SheetLayout.SUMMARY_MONEY_COLUMNS,
+        )
+        val months = SheetLayout.MONTH_TABS.mapIndexed { i, tab ->
+            val rows = porMes[i + 1].orEmpty().map { SheetLayout.row(it, updatedAt) }
+            XlsxWriter.Sheet(
+                name = tab,
+                rows = listOf<List<Any>>(SheetLayout.HEADERS) + rows,
+                moneyColumns = SheetLayout.MONEY_COLUMNS,
+            )
         }
-        val bodyPaint = Paint().apply {
-            color = android.graphics.Color.BLACK
-            textSize = 11f
-        }
-
-        var page = doc.startPage(PdfDocument.PageInfo.Builder(595, 842, 1).create())
-        var canvas = page.canvas
-        var y = 60f
-
-        fun newPage() {
-            doc.finishPage(page)
-            page = doc.startPage(PdfDocument.PageInfo.Builder(595, 842, 1).create())
-            canvas = page.canvas
-            y = 40f
-        }
-
-        canvas.drawText("Mi Bóveda — Facturas", 40f, y, titlePaint)
-        y += 30f
-        canvas.drawText("Exportado: ${java.time.LocalDate.now()}", 40f, y, bodyPaint)
-        y += 30f
-
-        facturas.forEach { f ->
-            if (y > 800f) newPage()
-            val line = "${millisToDisplay(f.fecha)} · ${f.establecimiento} — ${"$"}${centsToPesos(f.totalCents)} (${f.categoria})"
-            canvas.drawText(line, 40f, y, bodyPaint)
-            y += 18f
-        }
-
-        doc.finishPage(page)
-        doc.writeTo(os)
-        doc.close()
+        return listOf(summary) + months
     }
 
-    // ───────────────────────────── Escritura ─────────────────────────────
+    /** Ruta de la foto de [f] dentro del ZIP; null si la foto ya no existe en el teléfono. */
+    private fun zipImageName(f: FacturaEntity): String? {
+        val image = File(f.imagenLocalPath)
+        if (!image.exists()) return null
+        val ext = image.extension.ifBlank { "jpg" }
+        return "${IMAGES_DIR}factura_${f.id}.$ext"
+    }
 
-    private fun writeFile(
+    /** Escribe el archivo en Descargas. Devuelve [name] si se guardó, o null si falló. */
+    private fun writeToDownloads(
         context: Context,
         name: String,
         mime: String,
-        write: (java.io.OutputStream) -> Unit,
-    ): File? {
+        write: (OutputStream) -> Unit,
+    ): String? {
         return try {
-            // API 29+: MediaStore.Downloads sin permisos. Antes: archivos de la app.
+            // API 29+: MediaStore.Downloads sin permisos. Antes: carpeta de descargas de la app.
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                val resolver = context.contentResolver
                 val values = ContentValues().apply {
                     put(MediaStore.Downloads.DISPLAY_NAME, name)
                     put(MediaStore.Downloads.MIME_TYPE, mime)
+                    put(MediaStore.Downloads.IS_PENDING, 1)
                 }
-                val uri = context.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+                val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
                     ?: return null
-                context.contentResolver.openOutputStream(uri)?.use(write)
-                null // la ruta real no está disponible vía content resolver; devolvemos nombre
+                try {
+                    val stream = resolver.openOutputStream(uri) ?: error("No se pudo abrir el archivo")
+                    stream.use(write)
+                    resolver.update(uri, ContentValues().apply { put(MediaStore.Downloads.IS_PENDING, 0) }, null, null)
+                } catch (e: Exception) {
+                    resolver.delete(uri, null, null) // no dejar un archivo vacío o a medias
+                    throw e
+                }
             } else {
                 val dir = context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)
                     ?: context.filesDir
-                val file = File(dir, name)
-                FileOutputStream(file).use(write)
-                file
+                FileOutputStream(File(dir, name)).use(write)
             }
+            name
         } catch (e: Exception) {
             null
         }

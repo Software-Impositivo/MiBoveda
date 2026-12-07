@@ -4,7 +4,7 @@ import com.example.miboveda.features.ocr.parser.Money
 import java.text.NumberFormat
 import java.util.Locale
 
-private val pesoFormat: NumberFormat = NumberFormat.getNumberInstance(Locale("es", "CO"))
+private val pesoFormat: NumberFormat = NumberFormat.getNumberInstance(Locale.forLanguageTag("es-CO"))
 
 /** Formatea un monto en pesos colombianos: `72900` -> `$ 72.900`. */
 fun formatPesos(value: Long): String = "$ " + pesoFormat.format(value)

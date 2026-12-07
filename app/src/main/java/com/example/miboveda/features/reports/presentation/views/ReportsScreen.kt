@@ -40,11 +40,9 @@ import androidx.compose.ui.unit.dp
 import com.example.miboveda.R
 import com.example.miboveda.features.receipts.data.local.FacturaEntity
 import com.example.miboveda.features.receipts.presentation.expenseByCategory
-import com.example.miboveda.features.receipts.presentation.expenseByCategoryForMonth
 import com.example.miboveda.features.receipts.presentation.expenseByMonth
 import com.example.miboveda.features.receipts.presentation.expenseByWeekOfMonth
 import com.example.miboveda.features.receipts.presentation.totalCents
-import com.example.miboveda.features.receipts.presentation.totalForMonth
 import com.example.miboveda.features.receipts.presentation.totalIvaCents
 import com.example.miboveda.ui.theme.bigScanButton
 import com.example.miboveda.ui.theme.cardTitle
@@ -52,9 +50,13 @@ import com.example.miboveda.ui.theme.smallText
 import com.example.miboveda.ui.theme.white
 import com.example.miboveda.utils.centsToPesos
 import com.example.miboveda.utils.formatPesos
+import com.example.miboveda.ui.components.ScreenHeader
+import java.time.Instant
 import java.time.Year
+import java.time.ZoneId
 import java.time.format.TextStyle
 import java.util.Locale
+import androidx.compose.material3.ExposedDropdownMenuAnchorType
 
 private val MES_LABELS = listOf(
     "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
@@ -75,15 +77,25 @@ fun ReportsScreen(
     // Mes seleccionado (1-12) o null = todo el año.
     var mesSeleccionado by remember { mutableStateOf<Int?>(null) }
 
-    val total = remember(facturas, mesSeleccionado) {
-        if (mesSeleccionado == null) facturas.totalCents()
-        else facturas.totalForMonth(year, mesSeleccionado!!)
+    // "Todo el año" es el año actual: las facturas de otros años no entran en los totales.
+    val delAnio = remember(facturas, year) {
+        val zone = ZoneId.systemDefault()
+        facturas.filter { Instant.ofEpochMilli(it.fecha).atZone(zone).year == year }
     }
-    val iva = remember(facturas) { facturas.totalIvaCents() }
-    val porCategoria = remember(facturas, mesSeleccionado) {
-        if (mesSeleccionado == null) facturas.expenseByCategory()
-        else facturas.expenseByCategoryForMonth(year, mesSeleccionado!!)
+    // Facturas del periodo elegido (el año o un mes).
+    val delPeriodo = remember(delAnio, mesSeleccionado) {
+        val mes = mesSeleccionado
+        if (mes == null) {
+            delAnio
+        } else {
+            val zone = ZoneId.systemDefault()
+            delAnio.filter { Instant.ofEpochMilli(it.fecha).atZone(zone).monthValue == mes }
+        }
     }
+    val total = remember(delPeriodo) { delPeriodo.totalCents() }
+    val ivaPeriodo = remember(delPeriodo) { delPeriodo.totalIvaCents() }
+    val ivaAnio = remember(delAnio) { delAnio.totalIvaCents() }
+    val porCategoria = remember(delPeriodo) { delPeriodo.expenseByCategory() }
 
     Column(
         modifier = modifier
@@ -91,18 +103,10 @@ fun ReportsScreen(
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 24.dp),
     ) {
-        Column(modifier = Modifier.padding(vertical = 16.dp)) {
-            Text(
-                text = stringResource(R.string.reports_title),
-                style = MaterialTheme.typography.titleLarge,
-                color = cardTitle,
-            )
-            Text(
-                text = stringResource(R.string.reports_subtitle),
-                style = MaterialTheme.typography.bodySmall,
-                color = smallText,
-            )
-        }
+        ScreenHeader(
+            title = stringResource(R.string.reports_title),
+            subtitle = stringResource(R.string.reports_subtitle),
+        )
 
         MonthFilter(
             selectedMonth = mesSeleccionado,
@@ -132,7 +136,7 @@ fun ReportsScreen(
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    text = stringResource(R.string.vault_vat, formatPesos(centsToPesos(iva))),
+                    text = stringResource(R.string.vault_vat, formatPesos(centsToPesos(ivaPeriodo))),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f),
                 )
@@ -155,11 +159,11 @@ fun ReportsScreen(
 
         if (mesSeleccionado == null) {
             BarChart(
-                values = (1..12).map { m -> MES_SHORT[m - 1] to (facturas.expenseByMonth(year)[m] ?: 0L) },
+                values = delAnio.expenseByMonth(year).let { porMes -> (1..12).map { m -> MES_SHORT[m - 1] to (porMes[m] ?: 0L) } },
             )
         } else {
             BarChart(
-                values = (1..5).map { w -> "S$w" to (facturas.expenseByWeekOfMonth(year, mesSeleccionado!!)[w] ?: 0L) },
+                values = delAnio.expenseByWeekOfMonth(year, mesSeleccionado!!).let { porSemana -> (1..5).map { w -> "S$w" to (porSemana[w] ?: 0L) } },
             )
         }
 
@@ -213,13 +217,13 @@ fun ReportsScreen(
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    text = formatPesos(centsToPesos(iva)),
+                    text = formatPesos(centsToPesos(ivaAnio)),
                     style = MaterialTheme.typography.titleLarge,
                     color = cardTitle,
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    text = stringResource(R.string.reports_vat_note, facturas.size.toString()),
+                    text = stringResource(R.string.reports_vat_note, delAnio.size.toString()),
                     style = MaterialTheme.typography.bodySmall,
                     color = smallText,
                 )
@@ -260,7 +264,7 @@ private fun MonthFilter(
                 trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .menuAnchor(),
+                    .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
                 shape = RoundedCornerShape(16.dp),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedContainerColor = Color.Transparent,
