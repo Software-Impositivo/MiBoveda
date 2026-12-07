@@ -1,15 +1,22 @@
 package com.example.miboveda
 
+import android.content.Context
+import android.net.Uri
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -18,12 +25,18 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -50,9 +63,13 @@ import com.example.miboveda.features.home.presentation.states.buildHomeUiState
 import com.example.miboveda.features.home.presentation.views.HomeScreen
 import com.example.miboveda.features.login.domain.model.AuthUser
 import com.example.miboveda.features.login.presentation.DriveStatus
+import com.example.miboveda.features.export.DataExporter
+import com.example.miboveda.features.export.ExportFormat
 import com.example.miboveda.features.ocr.ReceiptReviewScreen
+import com.example.miboveda.features.profile.presentation.views.CategoryEditorScreen
 import com.example.miboveda.features.profile.presentation.views.ProfileScreen
 import com.example.miboveda.features.receipts.data.FacturaRepository
+import com.example.miboveda.features.receipts.data.toDraft
 import com.example.miboveda.features.receipts.presentation.ReceiptsViewModel
 import com.example.miboveda.features.receipts.presentation.SaveUiState
 import com.example.miboveda.features.receipts.presentation.views.ReceiptsScreen
@@ -62,13 +79,18 @@ import com.example.miboveda.features.scan.presentation.views.ScanViewModel
 import com.example.miboveda.features.sync.SyncScheduler
 import com.example.miboveda.ui.theme.NavInactive
 import com.example.miboveda.ui.theme.cardTitle
+import com.example.miboveda.utils.CategoryEditor
 import com.example.miboveda.utils.Home
 import com.example.miboveda.utils.Profile
+import com.example.miboveda.utils.ReceiptEdit
 import com.example.miboveda.utils.ReceiptReview
 import com.example.miboveda.utils.Receipts
 import com.example.miboveda.utils.Reports
 import com.example.miboveda.utils.Scan
 import com.example.miboveda.utils.topLevelRoutes
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Navega a una pestaña de primer nivel con el patrón oficial de bottom-nav:
@@ -109,15 +131,87 @@ fun MainScreen(
     val saveUiState by receiptsViewModel.saveState.collectAsStateWithLifecycle()
     val facturas by receiptsViewModel.facturas.collectAsStateWithLifecycle()
 
-    // Sin barra inferior en escaneo ni en la revisión del recibo.
-    val hideBarRoutes = listOf(Scan::class, ReceiptReview::class)
+    // Sin barra inferior en escaneo, revisión/edición de recibo y editor de categorías.
+    val hideBarRoutes = listOf(Scan::class, ReceiptReview::class, ReceiptEdit::class, CategoryEditor::class)
     val showBottomBar = hideBarRoutes.none { route ->
         currentDestination?.hasRoute(route) == true
     }
 
+    // Id de la factura que se está editando, o -1 si no hay edición activa.
+    var editingId by remember { mutableLongStateOf(-1L) }
+
+    // Diálogo de exportación de datos.
+    var showExportDialog by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+
     val scanViewModel = remember { ScanViewModel() }
     val context = LocalContext.current
     val captureResult by scanViewModel.captureResult.collectAsStateWithLifecycle()
+
+    // Selector de imágenes de la galería (photo picker de Android).
+    var showHelpDialog by remember { mutableStateOf(false) }
+    val galleryLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.PickVisualMedia(),
+    ) { uri ->
+        uri?.let { copyUriToInternalFile(context, it)?.let { file ->
+            navController.navigate(ReceiptReview(file.absolutePath))
+        } }
+    }
+
+    if (showHelpDialog) {
+        AlertDialog(
+            onDismissRequest = { showHelpDialog = false },
+            title = { Text("Ayuda para escanear") },
+            text = {
+                Text(
+                    "Coloca el recibo completo dentro del marco y evita sombras o reflejos. " +
+                        "Mantén el pulso hasta que se tome la foto. También puedes elegir una " +
+                        "foto ya guardada con el botón de la galería.",
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { showHelpDialog = false }) { Text("Entendido") }
+            },
+        )
+    }
+
+    if (showExportDialog) {
+        AlertDialog(
+            onDismissRequest = { showExportDialog = false },
+            title = { Text("Exportar datos") },
+            text = {
+                Column {
+                    Text("Elige el formato de exportación de tus facturas.")
+                    Spacer(Modifier.height(12.dp))
+                    ExportFormat.entries.forEach { format ->
+                        Text(
+                            text = format.label,
+                            color = cardTitle,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    showExportDialog = false
+                                    scope.launch {
+                                        withContext(Dispatchers.IO) {
+                                            DataExporter.export(context, facturas, format)
+                                        }
+                                        Toast.makeText(
+                                            context,
+                                            "Exportación ${format.label} guardada en Descargas",
+                                            Toast.LENGTH_LONG,
+                                        ).show()
+                                    }
+                                }
+                                .padding(vertical = 10.dp),
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showExportDialog = false }) { Text("Cerrar") }
+            },
+        )
+    }
 
     LaunchedEffect(captureResult) {
         captureResult?.let { result ->
@@ -137,9 +231,18 @@ fun MainScreen(
                 Toast.makeText(context, "Factura guardada", Toast.LENGTH_SHORT).show()
                 receiptsViewModel.resetSaveState()
                 SyncScheduler.enqueue(context, user.email)
-                navController.navigate(Home) {
-                    popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                    launchSingleTop = true
+                if (editingId >= 0L) {
+                    // Volvemos a la lista de Recibos tras editar.
+                    editingId = -1L
+                    navController.popBackStack()
+                } else {
+                    // Tras guardar un recibo nuevo volvemos al inicio SIN guardar el
+                    // estado del flujo de escaneo: así, al pulsar "Escanear" de nuevo
+                    // se abre la cámara y no la pantalla de revisión del recibo anterior.
+                    navController.navigate(Home) {
+                        popUpTo(navController.graph.findStartDestination().id) { saveState = false }
+                        launchSingleTop = true
+                    }
                 }
             }
             SaveUiState.Duplicate -> {
@@ -227,16 +330,26 @@ fun MainScreen(
                 )
             }
             composable<Receipts> {
-                ReceiptsScreen(facturas = facturas)
+                ReceiptsScreen(
+                    facturas = facturas,
+                    onEdit = { factura ->
+                        editingId = factura.id
+                        navController.navigate(ReceiptEdit(factura.id))
+                    },
+                )
             }
             composable<Scan> {
                 ScanScreen(
                     viewModel = scanViewModel,
                     onBack = { navController.popBackStack() },
-                    onToggleFlash = {},
+                    onToggleFlash = { scanViewModel.toggleFlash() },
                     onCapture = { scanViewModel.takePhoto(context.filesDir) },
-                    onOpenGallery = {},
-                    onHelp = {},
+                    onOpenGallery = {
+                        galleryLauncher.launch(
+                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+                        )
+                    },
+                    onHelp = { showHelpDialog = true },
                 )
             }
             composable<Reports> {
@@ -244,12 +357,20 @@ fun MainScreen(
             }
             composable<Profile> {
                 ProfileScreen(
-                    userName = userName,
+                    fullName = user.displayName ?: user.email.substringBefore("@"),
                     email = user.email,
+                    photoUrl = user.photoUrl,
                     driveStatus = driveStatus,
                     onConnectDrive = onConnectDrive,
                     onDisconnectDrive = onDisconnectDrive,
+                    onExportData = { showExportDialog = true },
+                    onEditCategories = { navController.navigate(CategoryEditor) },
                     onSignOut = onSignOut,
+                )
+            }
+            composable<CategoryEditor> {
+                CategoryEditorScreen(
+                    onBack = { navController.popBackStack() },
                 )
             }
             composable<ReceiptReview> { entry ->
@@ -262,6 +383,48 @@ fun MainScreen(
                     },
                 )
             }
+            composable<ReceiptEdit> { entry ->
+                val args = entry.toRoute<ReceiptEdit>()
+                val factura = facturas.firstOrNull { it.id == args.id }
+                if (factura != null) {
+                    ReceiptReviewScreen(
+                        imagePath = factura.imagenLocalPath,
+                        editDraft = factura.toDraft(),
+                        onBack = {
+                            editingId = -1L
+                            navController.popBackStack()
+                        },
+                        onSave = { draft ->
+                            receiptsViewModel.update(factura.id, draft)
+                        },
+                    )
+                } else {
+                    // La factura ya no existe (p. ej. borrada): volvemos.
+                    LaunchedEffect(Unit) {
+                        editingId = -1L
+                        navController.popBackStack()
+                    }
+                }
+            }
         }
+    }
+}
+
+/**
+ * Copia una imagen elegida desde la galería (uri) a un archivo interno temporal
+ * para que el OCR pueda leerla igual que una foto tomada con la cámara.
+ */
+private fun copyUriToInternalFile(context: Context, uri: Uri): java.io.File? {
+    return try {
+        val file = java.io.File(
+            context.filesDir,
+            "recibo_galeria_${System.currentTimeMillis()}.jpg",
+        )
+        context.contentResolver.openInputStream(uri)?.use { input ->
+            file.outputStream().use { output -> input.copyTo(output) }
+        }
+        file
+    } catch (e: Exception) {
+        null
     }
 }

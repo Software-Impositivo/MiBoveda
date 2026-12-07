@@ -1,20 +1,26 @@
 package com.example.miboveda.features.ocr
 
 import android.content.Context
-import android.net.Uri
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.miboveda.features.receipts.domain.model.Categoria
+import com.example.miboveda.BuildConfig
+import com.example.miboveda.features.ocr.parser.DeductionResult
+import com.example.miboveda.features.ocr.parser.InvoiceParser
+import com.example.miboveda.features.ocr.parser.RowBuilder
+import com.example.miboveda.features.ocr.scanner.InvoiceImageAnalyzer
+import com.example.miboveda.features.receipts.domain.model.DeductionStatus
 import com.example.miboveda.features.receipts.domain.model.ReceiptDraft
-import com.google.mlkit.vision.common.InputImage
-import com.google.mlkit.vision.text.TextRecognition
-import com.google.mlkit.vision.text.latin.TextRecognizerOptions
+import com.example.miboveda.utils.parsePesosToCents
+import java.io.File
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.io.File
+import kotlinx.coroutines.withContext
 
 sealed interface OcrState {
     data object Loading : OcrState
@@ -22,16 +28,28 @@ sealed interface OcrState {
     data class Error(val message: String) : OcrState
 }
 
-class ReceiptReviewViewModel : ViewModel() {
+data class ReceiptReviewUiState(
+    val ocr: OcrState = OcrState.Loading,
+    val draft: ReceiptDraft = ReceiptDraft(),
+    val deduction: DeductionResult = DeductionResult(DeductionStatus.REVISAR, emptyList()),
+    val qrRead: Boolean = false,
+)
+
+class ReceiptReviewViewModel(
+    private val analyzer: InvoiceImageAnalyzer = InvoiceImageAnalyzer(),
+    private val parser: InvoiceParser = InvoiceParser(),
+) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ReceiptReviewUiState())
     val uiState: StateFlow<ReceiptReviewUiState> = _uiState.asStateFlow()
 
-    private val recognizer =
-        TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+    /** Evita repetir el OCR (y borrar lo que el usuario editó) al rotar la pantalla. */
+    private var processedPath: String? = null
 
-    /** Corre OCR sobre la imagen y rellena el borrador con lo detectado. */
+    /** Corre QR + OCR sobre la imagen y rellena el borrador con lo detectado. */
     fun recognize(context: Context, imagePath: String) {
+        if (processedPath == imagePath) return
+        processedPath = imagePath
         val file = File(imagePath)
         if (!file.exists()) {
             _uiState.update { it.copy(ocr = OcrState.Error("No se encontró la imagen")) }
@@ -40,43 +58,61 @@ class ReceiptReviewViewModel : ViewModel() {
         _uiState.update { it.copy(ocr = OcrState.Loading) }
         viewModelScope.launch {
             try {
-                val image = InputImage.fromFilePath(context, Uri.fromFile(file))
-                recognizer.process(image)
-                    .addOnSuccessListener { result ->
-                        val draft = ReceiptParser.parse(result.text)
-                        _uiState.update { it.copy(ocr = OcrState.Ready, draft = draft) }
+                val analysis = analyzer.analyze(context, file)
+                val parsed = withContext(Dispatchers.Default) {
+                    val rows = RowBuilder.build(analysis.lines)
+                    if (BuildConfig.DEBUG) {
+                        // Solo en debug: sirve para crear nuevos casos de prueba. Contiene datos personales.
+                        Log.d(TAG, "QR: ${analysis.qrPayloads}\n" + rows.joinToString("\n"))
                     }
-                    .addOnFailureListener { e ->
-                        _uiState.update { it.copy(ocr = OcrState.Error(e.message ?: "Error en el OCR")) }
-                    }
+                    parser.parse(rows, analysis.qrPayloads)
+                }
+                val draft = parsed.toDraft()
+                _uiState.update {
+                    it.copy(
+                        ocr = OcrState.Ready,
+                        draft = draft,
+                        deduction = draft.evaluateDeduction(),
+                        qrRead = parsed.qrRead,
+                    )
+                }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                _uiState.update { it.copy(ocr = OcrState.Error("No se pudo leer la imagen")) }
+                if (BuildConfig.DEBUG) Log.w(TAG, "Fallo en el OCR", e)
+                processedPath = null
+                _uiState.update { it.copy(ocr = OcrState.Error("No se pudo leer la imagen. Intenta otra foto.")) }
             }
         }
     }
 
-    fun updateField(transform: (ReceiptDraft) -> ReceiptDraft) {
-        _uiState.update { it.copy(draft = transform(it.draft)) }
-    }
-
     fun setDraft(draft: ReceiptDraft) {
-        _uiState.update { it.copy(draft = draft) }
+        _uiState.update { it.copy(draft = draft, deduction = draft.evaluateDeduction()) }
     }
 
-    fun selectCategoria(categoria: Categoria) {
-        _uiState.update { it.copy(draft = it.draft.copy(categoria = categoria)) }
+    /** Precarga un borrador ya guardado para editarlo, sin correr OCR. */
+    fun loadExisting(draft: ReceiptDraft) {
+        _uiState.update {
+            it.copy(
+                ocr = OcrState.Ready,
+                draft = draft,
+                deduction = draft.evaluateDeduction(),
+                qrRead = false,
+            )
+        }
     }
 
-    /** true si el borrador es válido para guardar (total y establecimiento presentes). */
+    /** Para guardar se exige vendedor, fecha y un total válido. */
     fun isDraftValid(draft: ReceiptDraft): Boolean =
-        draft.total.isNotBlank() && draft.establecimiento.isNotBlank()
+        draft.establecimiento.isNotBlank() &&
+            draft.fecha.isNotBlank() &&
+            parsePesosToCents(draft.total)?.let { it > 0 } == true
 
     override fun onCleared() {
-        recognizer.close()
+        analyzer.close()
+    }
+
+    private companion object {
+        const val TAG = "ReceiptReview"
     }
 }
-
-data class ReceiptReviewUiState(
-    val ocr: OcrState = OcrState.Loading,
-    val draft: ReceiptDraft = ReceiptDraft(),
-)

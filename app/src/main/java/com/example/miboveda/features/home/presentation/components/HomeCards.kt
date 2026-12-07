@@ -73,7 +73,7 @@ internal fun ScanReceiptCard(
                 Box(
                     modifier = Modifier
                         .size(48.dp)
-                        .background(MaterialTheme.colorScheme.onSurface, RoundedCornerShape(12.dp)),
+                        .background(white, RoundedCornerShape(12.dp)),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
@@ -104,7 +104,7 @@ internal fun ScanReceiptCard(
                 shape = RoundedCornerShape(16.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = bigScanButton,
-                    contentColor = MaterialTheme.colorScheme.onSurface,
+                    contentColor = white,
                 ),
             ) {
                 Icon(

@@ -42,6 +42,9 @@ class ScanViewModel : ViewModel() {
     private val _captureResult = MutableStateFlow<Result<File>?>(null)
     val captureResult: StateFlow<Result<File>?> = _captureResult
 
+    private val _flashOn = MutableStateFlow(false)
+    val flashOn: StateFlow<Boolean> = _flashOn
+
     private val cameraPreviewUseCase = Preview.Builder().build().apply {
         setSurfaceProvider { newSurfaceRequest ->
             _surfaceRequest.update { newSurfaceRequest }
@@ -52,7 +55,9 @@ class ScanViewModel : ViewModel() {
         }
     }
 
-    val imageCapture = ImageCapture.Builder().build()
+    val imageCapture = ImageCapture.Builder()
+        .setCaptureMode(ImageCapture.CAPTURE_MODE_MAXIMIZE_QUALITY)
+        .build()
 
     private val cameraExecutor: ExecutorService = Executors.newSingleThreadExecutor()
 
@@ -72,7 +77,15 @@ class ScanViewModel : ViewModel() {
         } finally {
             processCameraProvider.unbindAll()
             cameraControl = null
+            _flashOn.value = false
         }
+    }
+
+    /** Enciende o apaga la linterna de la cámara trasera. */
+    fun toggleFlash() {
+        val newValue = !_flashOn.value
+        _flashOn.value = newValue
+        cameraControl?.enableTorch(newValue)
     }
 
     fun takePhoto(outputDir: File) {

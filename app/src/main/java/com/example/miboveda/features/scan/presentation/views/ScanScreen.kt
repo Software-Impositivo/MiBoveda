@@ -68,8 +68,6 @@ fun ScanScreen(
     onOpenGallery: () -> Unit,
     onHelp: () -> Unit,
     modifier: Modifier = Modifier,
-    flashOn: Boolean = false,
-    statusText: String = "Recibo detectado · Mantén el pulso",
 ) {
     ScanPermission(
         viewModel = viewModel,

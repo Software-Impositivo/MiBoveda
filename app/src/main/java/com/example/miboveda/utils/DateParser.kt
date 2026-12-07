@@ -50,3 +50,13 @@ fun millisToDisplay(millis: Long): String =
         .atZone(ZoneId.systemDefault())
         .toLocalDate()
         .format(displayFormatter)
+
+/**
+ * De epoch millis en UTC (como los que devuelve Material DatePicker) a "8 sep 2026".
+ * Se usa en el calendario para evitar el corrimiento de un día por zona horaria.
+ */
+fun utcMillisToDisplay(millis: Long): String =
+    java.time.Instant.ofEpochMilli(millis)
+        .atZone(java.time.ZoneOffset.UTC)
+        .toLocalDate()
+        .format(displayFormatter)

@@ -73,5 +73,51 @@
     <string name="reports_by_category">Gastos por categoría</string>
     <string name="reports_vat">IVA acumulado · %1$s</string>
     <string name="reports_vat_note">Según tus %1$s recibos. No es una declaración DIAN.</string>
+    <string name="reports_filter_month">Mes</string>
+    <string name="reports_filter_all_year">Todo el año</string>
+    <string name="reports_chart_by_month">Gastos del año por mes</string>
+    <string name="reports_chart_by_week">Gastos del mes por semana</string>
+    <string name="reports_chart_empty">Sin gastos en este periodo</string>
+
+    <string name="profile_account_section">Tu cuenta</string>
+    <string name="profile_vault_section">Tu bóveda</string>
+    <string name="profile_export_data">Exportar datos</string>
+    <string name="profile_export_data_sub">CSV, JSON, Excel y PDF</string>
+    <string name="profile_edit_categories">Editar categorías</string>
+    <string name="profile_edit_categories_sub">Organiza tus gastos</string>
+    <string name="profile_coming_soon">Próximamente</string>
+
+    <!-- Revisión de factura (OCR v2) -->
+    <string name="review_back">Volver</string>
+    <string name="review_photo">Foto de la factura</string>
+    <string name="review_processing">Leyendo la factura…</string>
+    <string name="review_qr_ok">Datos tomados del código QR de la DIAN y del texto. Revisa los campos marcados.</string>
+    <string name="review_qr_missing">No se leyó el código QR: los datos salen solo del texto. Revísalos con cuidado.</string>
+    <string name="review_check_field">Revisa este dato</string>
+    <string name="review_section_document">Documento</string>
+    <string name="review_section_seller">Vendedor</string>
+    <string name="review_section_buyer">Comprador</string>
+    <string name="review_section_payment">Pago</string>
+    <string name="review_section_values">Valores</string>
+    <string name="review_section_validation">Validación DIAN</string>
+    <string name="review_label_tipo">Tipo de documento</string>
+    <string name="review_label_prefijo">Prefijo</string>
+    <string name="review_label_hora">Hora</string>
+    <string name="review_label_calidad">Calidad tributaria del vendedor</string>
+    <string name="review_label_comprador">Nombre del comprador</string>
+    <string name="review_label_doc_comprador">Cédula o NIT del comprador</string>
+    <string name="review_label_forma_pago">Forma de pago</string>
+    <string name="review_label_plazo">Plazo (días)</string>
+    <string name="review_label_medio_pago">Medio de pago</string>
+    <string name="review_label_inc">Impuesto al consumo (INC)</string>
+    <string name="review_label_bolsas">Impuesto a las bolsas</string>
+    <string name="review_label_otros">Otros impuestos</string>
+    <string name="review_label_cufe">CUFE / CUDE</string>
+    <string name="review_cufe_missing">No se encontró</string>
+    <string name="review_label_items">Ítems leídos</string>
+    <string name="review_deduction_ok">Cumple los requisitos visibles para la deducción del 1 %</string>
+    <string name="review_deduction_no">No sirve para la deducción del 1 %</string>
+    <string name="review_deduction_check">Revisa si sirve para la deducción del 1 %</string>
+    <string name="review_deduction_disclaimer">Información orientativa. Confírmala con un contador.</string>
 
 </resources>

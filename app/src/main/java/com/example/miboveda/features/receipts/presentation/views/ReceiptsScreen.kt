@@ -19,12 +19,15 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -34,13 +37,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.miboveda.R
 import com.example.miboveda.features.receipts.data.local.FacturaEntity
-import com.example.miboveda.features.receipts.domain.model.Categoria
+import com.example.miboveda.features.receipts.domain.model.CategoriaStore
 import com.example.miboveda.ui.theme.bigScanButton
+import com.example.miboveda.ui.theme.borderField
 import com.example.miboveda.ui.theme.cardTitle
 import com.example.miboveda.ui.theme.smallText
 import com.example.miboveda.utils.centsToPesos
@@ -56,10 +61,11 @@ import java.util.Locale
 @Composable
 fun ReceiptsScreen(
     facturas: List<FacturaEntity>,
+    onEdit: (FacturaEntity) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var query by remember { mutableStateOf("") }
-    var categoriaFiltro by remember { mutableStateOf<Categoria?>(null) }
+    var categoriaFiltro by remember { mutableStateOf<String?>(null) }
 
     val filtradas = remember(facturas, query, categoriaFiltro) {
         val filtro = categoriaFiltro
@@ -67,7 +73,7 @@ fun ReceiptsScreen(
             val coincideTexto = query.isBlank() ||
                 f.establecimiento.contains(query, ignoreCase = true) ||
                 formatPesos(centsToPesos(f.totalCents)).contains(query)
-            val coincideCategoria = filtro == null || f.categoria == filtro.name
+            val coincideCategoria = filtro == null || f.categoria == filtro
             coincideTexto && coincideCategoria
         }
     }
@@ -102,6 +108,16 @@ fun ReceiptsScreen(
             placeholder = { Text(stringResource(R.string.receipts_search_hint)) },
             leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
             singleLine = true,
+            shape = RoundedCornerShape(14.dp),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedContainerColor = Color.White,
+                unfocusedContainerColor = Color.White,
+                focusedBorderColor = borderField,
+                unfocusedBorderColor = borderField,
+                focusedTextColor = cardTitle,
+                unfocusedTextColor = cardTitle,
+                cursorColor = cardTitle,
+            ),
         )
 
         Row(
@@ -116,12 +132,12 @@ fun ReceiptsScreen(
                 onClick = { categoriaFiltro = null },
                 label = { Text(stringResource(R.string.receipts_filter_all)) },
             )
-            Categoria.entries.forEach { categoria ->
-                val seleccionado = categoriaFiltro == categoria
+            CategoriaStore.todas().forEach { categoria ->
+                val seleccionado = categoriaFiltro == categoria.id
                 FilterChip(
                     selected = seleccionado,
                     onClick = {
-                        categoriaFiltro = if (seleccionado) null else categoria
+                        categoriaFiltro = if (seleccionado) null else categoria.id
                     },
                     label = { Text(categoria.label) },
                 )
@@ -151,7 +167,7 @@ fun ReceiptsScreen(
                         )
                     }
                     items(lista, key = { it.id }) { factura ->
-                        FacturaRow(factura)
+                        FacturaRow(factura, onEdit = onEdit)
                     }
                 }
             }
@@ -160,15 +176,18 @@ fun ReceiptsScreen(
 }
 
 @Composable
-private fun FacturaRow(factura: FacturaEntity) {
-    val categoria = Categoria.entries.firstOrNull { it.name == factura.categoria } ?: Categoria.OTROS
+private fun FacturaRow(
+    factura: FacturaEntity,
+    onEdit: (FacturaEntity) -> Unit,
+) {
+    val categoriaLabel = CategoriaStore.labelFor(factura.categoria)
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surface,
     ) {
         Row(
-            modifier = Modifier.padding(12.dp),
+            modifier = Modifier.padding(start = 12.dp, end = 4.dp, top = 12.dp, bottom = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
@@ -178,7 +197,7 @@ private fun FacturaRow(factura: FacturaEntity) {
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    text = categoria.label.take(1).uppercase(),
+                    text = CategoriaStore.labelFor(factura.categoria).take(1).uppercase(),
                     color = bigScanButton,
                     fontWeight = FontWeight.Bold,
                 )
@@ -192,7 +211,7 @@ private fun FacturaRow(factura: FacturaEntity) {
                     fontWeight = FontWeight.SemiBold,
                 )
                 Text(
-                    text = "${millisToDisplay(factura.fecha)} · ${categoria.label}",
+                    text = "${millisToDisplay(factura.fecha)} · ${categoriaLabel}",
                     style = MaterialTheme.typography.bodySmall,
                     color = smallText,
                 )
@@ -203,6 +222,13 @@ private fun FacturaRow(factura: FacturaEntity) {
                 color = cardTitle,
                 fontWeight = FontWeight.Bold,
             )
+            IconButton(onClick = { onEdit(factura) }) {
+                Icon(
+                    imageVector = Icons.Outlined.Edit,
+                    contentDescription = "Editar",
+                    tint = bigScanButton,
+                )
+            }
         }
     }
 }

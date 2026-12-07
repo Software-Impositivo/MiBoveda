@@ -42,20 +42,26 @@ class UploadWorker(
                             dao.updateSyncStatus(factura.id, SyncStatus.ERROR.name)
                             continue
                         }
-                        val date = Instant.ofEpochMilli(factura.fecha)
-                            .atZone(ZoneId.systemDefault())
-                        val target = uploader.uploadReceiptImage(
-                            accessToken = access.accessToken,
-                            file = file,
-                            year = date.year,
-                            month = date.monthValue,
-                        )
-                        dao.updateDrive(
-                            factura.id,
-                            target.fileId,
-                            target.folderId,
-                            SyncStatus.SINCRONIZADA.name,
-                        )
+                        // Si ya está en Drive, sobrescribimos el archivo (no se crea uno nuevo).
+                        if (factura.driveFileId != null) {
+                            uploader.updateFile(access.accessToken, factura.driveFileId, file)
+                            dao.updateSyncStatus(factura.id, SyncStatus.SINCRONIZADA.name)
+                        } else {
+                            val date = Instant.ofEpochMilli(factura.fecha)
+                                .atZone(ZoneId.systemDefault())
+                            val target = uploader.uploadReceiptImage(
+                                accessToken = access.accessToken,
+                                file = file,
+                                year = date.year,
+                                month = date.monthValue,
+                            )
+                            dao.updateDrive(
+                                factura.id,
+                                target.fileId,
+                                target.folderId,
+                                SyncStatus.SINCRONIZADA.name,
+                            )
+                        }
                     } catch (e: Exception) {
                         anyFailed = true
                         dao.updateSyncStatus(factura.id, SyncStatus.ERROR.name)

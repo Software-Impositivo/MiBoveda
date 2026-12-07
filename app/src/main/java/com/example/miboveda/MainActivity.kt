@@ -15,6 +15,7 @@ import com.example.miboveda.features.login.presentation.LoginRoute
 import com.example.miboveda.features.login.presentation.LoginViewModel
 import com.example.miboveda.features.receipts.data.FacturaRepository
 import com.example.miboveda.features.receipts.data.local.AppDatabase
+import com.example.miboveda.features.receipts.domain.model.CategoriaStore
 import com.example.miboveda.ui.theme.MiBovedaTheme
 
 class MainActivity : ComponentActivity() {
@@ -32,6 +33,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        CategoriaStore.init(applicationContext)
         setContent {
             MiBovedaTheme {
                 val facturaRepository = remember {

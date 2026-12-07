@@ -115,13 +115,13 @@ fun LoginScreen(
                 ) {
                     Text(
                         "Entra",
-                        color = MaterialTheme.colorScheme.onSurface,
+                        color = Color.White,
                         style = MaterialTheme.typography.labelMedium
 
                     )
                     Spacer(Modifier.height(10.dp))
                     Icon(
-                        tint = MaterialTheme.colorScheme.onSurface,
+                        tint = Color.White,
                         imageVector = Icons.Default.ArrowOutward,
                         contentDescription = "Flecha"
                     )

@@ -120,7 +120,7 @@ fun ScanPermission(
                 "Necesitamos la cámara para escanear tus facturas.\n" +
                         "Concede el permiso para empezar."
             }
-            Text(textToShow, textAlign = TextAlign.Center, color = white)
+            Text(textToShow, textAlign = TextAlign.Center, color = cardTitle)
             Spacer(Modifier.height(16.dp))
             Button(onClick = { cameraPermissionState.launchPermissionRequest() }) {
                 Text("Permitir cámara", color = white)
@@ -138,9 +138,9 @@ fun ScanContent(
     onOpenGallery: () -> Unit,
     onHelp: () -> Unit,
     modifier: Modifier = Modifier,
-    flashOn: Boolean = false,
     statusText: String = "Recibo detectado · Mantén el pulso",
 ) {
+    val flashOn by viewModel.flashOn.collectAsStateWithLifecycle()
     Column(
         modifier = modifier
             .fillMaxSize()

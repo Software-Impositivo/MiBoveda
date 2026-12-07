@@ -44,6 +44,18 @@ class ReceiptsViewModel(
         }
     }
 
+    fun update(id: Long, draft: ReceiptDraft) {
+        if (_saveState.value == SaveUiState.Saving) return
+        _saveState.value = SaveUiState.Saving
+        viewModelScope.launch {
+            _saveState.value = when (val result = repository.update(id, draft)) {
+                is SaveResult.Success -> SaveUiState.Saved
+                SaveResult.Duplicate -> SaveUiState.Duplicate
+                is SaveResult.Error -> SaveUiState.Error(result.message)
+            }
+        }
+    }
+
     fun resetSaveState() {
         _saveState.value = SaveUiState.Idle
     }

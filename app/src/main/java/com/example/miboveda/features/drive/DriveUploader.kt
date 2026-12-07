@@ -22,6 +22,7 @@ class DriveUploader(
 ) {
 
     private val jsonMedia = "application/json; charset=utf-8".toMediaType()
+    private val jpegMedia = "image/jpeg".toMediaType()
 
     data class UploadTarget(val fileId: String, val folderId: String)
 
@@ -37,6 +38,22 @@ class DriveUploader(
 
         val fileId = uploadFile(accessToken, parentId = monthId, file = file)
         return UploadTarget(fileId = fileId, folderId = monthId)
+    }
+
+    /**
+     * Sobrescribe el contenido de un archivo existente (mismo id) sin crear una
+     * entrada nueva. Se usa al editar una factura ya sincronizada.
+     */
+    fun updateFile(accessToken: String, fileId: String, file: File) {
+        val req = Request.Builder()
+            .url("$UPLOAD_BASE/files/$fileId?uploadType=media")
+            .header("Authorization", "Bearer $accessToken")
+            .patch(file.readBytes().toRequestBody(jpegMedia))
+            .build()
+
+        client.newCall(req).execute().use { resp ->
+            check(resp.isSuccessful) { "No se pudo actualizar el archivo (${resp.code})" }
+        }
     }
 
     /** Busca la carpeta por nombre y padre; si no existe, la crea. */
