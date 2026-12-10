@@ -6,6 +6,7 @@ import com.example.miboveda.features.receipts.data.FacturaRepository
 import com.example.miboveda.features.receipts.data.SaveResult
 import com.example.miboveda.features.receipts.data.local.FacturaEntity
 import com.example.miboveda.features.receipts.domain.model.ReceiptDraft
+import java.io.File
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -44,7 +45,39 @@ class ReceiptsViewModel(
         }
     }
 
+    fun update(id: Long, draft: ReceiptDraft) {
+        if (_saveState.value == SaveUiState.Saving) return
+        _saveState.value = SaveUiState.Saving
+        viewModelScope.launch {
+            _saveState.value = when (val result = repository.update(id, draft)) {
+                is SaveResult.Success -> SaveUiState.Saved
+                SaveResult.Duplicate -> SaveUiState.Duplicate
+                is SaveResult.Error -> SaveUiState.Error(result.message)
+            }
+        }
+    }
+
     fun resetSaveState() {
         _saveState.value = SaveUiState.Idle
+    }
+
+    /** Borra la factura y luego llama a [onDeleted] (p. ej. para sincronizar la hoja). */
+    fun delete(id: Long, onDeleted: () -> Unit = {}) {
+        viewModelScope.launch {
+            repository.delete(id)
+            onDeleted()
+        }
+    }
+
+    private var orphansCleaned = false
+
+    /**
+     * Borra las fotos de recibos que quedaron sin factura. Se hace una sola vez por ViewModel
+     * (no en cada rotación de pantalla).
+     */
+    fun cleanOrphanImages(dir: File) {
+        if (orphansCleaned) return
+        orphansCleaned = true
+        viewModelScope.launch { repository.deleteOrphanImages(dir) }
     }
 }

@@ -1,6 +1,5 @@
 <resources>
     <string name="app_name">MiBoveda</string>
-    <string name="title_activity_login">LoginActivity</string>
 
     <string name="login_error_not_configured">El inicio de sesión con Google no está configurado.</string>
     <string name="login_error_no_google_account">No hay una cuenta de Google en este dispositivo. Agrega una en Ajustes e inténtalo de nuevo.</string>
@@ -8,8 +7,6 @@
     <string name="login_error_unsupported">Este dispositivo no es compatible con el inicio de sesión con Google.</string>
     <string name="login_error_unknown">No pudimos iniciar sesión. Inténtalo de nuevo.</string>
 
-    <string name="authenticated_title">Sesión iniciada</string>
-    <string name="authenticated_placeholder">Pantalla temporal. Aquí irá el Home de Mi Bóveda.</string>
     <string name="authenticated_sign_out">Cerrar sesión</string>
     <string name="drive_status_unknown">Google Drive: sin verificar</string>
     <string name="drive_status_connected">Google Drive: conectado</string>
@@ -34,10 +31,14 @@
     <string name="vault_spent_title">Gastos digitalizados · %1$s</string>
     <string name="vault_receipts_saved">%1$s recibos guardados</string>
     <string name="vault_vat">IVA: %1$s</string>
-    <string name="cd_notifications">Notificaciones</string>
+
     <string name="chart_title">Gastos mensuales</string>
     <string name="cd_chart">Gráfico de barras de gastos por mes</string>
     <string name="recent_title">Recibos recientes</string>
+    <string name="recent_empty">Aún no tienes recibos. Escanea el primero para verlo aquí.</string>
+    <string name="sync_status_synced">Guardada en Google Drive</string>
+    <string name="sync_status_pending">Pendiente de subir a Google Drive</string>
+    <string name="sync_status_error">No se pudo subir a Google Drive; se reintentará</string>
     <string name="see_all">Ver todos</string>
 
     <string name="review_title">Revisa tu recibo</string>
@@ -73,5 +74,63 @@
     <string name="reports_by_category">Gastos por categoría</string>
     <string name="reports_vat">IVA acumulado · %1$s</string>
     <string name="reports_vat_note">Según tus %1$s recibos. No es una declaración DIAN.</string>
+    <string name="reports_filter_month">Mes</string>
+    <string name="reports_filter_all_year">Todo el año</string>
+    <string name="reports_chart_by_month">Gastos del año por mes</string>
+    <string name="reports_chart_by_week">Gastos del mes por semana</string>
+    <string name="reports_chart_empty">Sin gastos en este periodo</string>
+
+    <string name="profile_title">Perfil</string>
+    <string name="profile_subtitle">Tu cuenta, tu respaldo y tus datos</string>
+    <string name="profile_account_section">Tu cuenta</string>
+    <string name="profile_vault_section">Tu bóveda</string>
+    <string name="profile_export_data">Exportar datos</string>
+    <string name="profile_export_data_sub">ZIP con un Excel por año y las fotos</string>
+    <string name="profile_import_zip">Importar ZIP</string>
+    <string name="profile_import_zip_sub">Recupera facturas de un ZIP exportado</string>
+    <string name="profile_restore_drive">Restaurar desde Google Drive</string>
+    <string name="profile_restore_drive_sub">Trae las facturas de tus hojas de Drive</string>
+    <string name="profile_restore_drive_running">Buscando tu respaldo…</string>
+    <string name="profile_edit_categories">Editar categorías</string>
+    <string name="profile_edit_categories_sub">Organiza tus gastos</string>
+    <string name="profile_coming_soon">Próximamente</string>
+
+    <!-- Revisión de factura (OCR v2) -->
+    <string name="review_back">Volver</string>
+    <string name="review_photo">Foto de la factura</string>
+    <string name="review_processing">Leyendo la factura…</string>
+    <string name="review_qr_ok">Datos tomados del código QR de la DIAN y del texto. Revisa los campos marcados.</string>
+    <string name="review_qr_missing">No se leyó el código QR: los datos salen solo del texto. Revísalos con cuidado.</string>
+    <string name="review_check_field">Revisa este dato</string>
+    <string name="review_section_document">Documento</string>
+    <string name="review_section_seller">Vendedor</string>
+    <string name="review_section_buyer">Comprador</string>
+    <string name="review_section_payment">Pago</string>
+    <string name="review_section_values">Valores</string>
+    <string name="review_section_validation">Validación DIAN</string>
+    <string name="review_label_tipo">Tipo de documento</string>
+    <string name="review_label_prefijo">Prefijo</string>
+    <string name="review_label_hora">Hora</string>
+    <string name="review_label_calidad">Calidad tributaria del vendedor</string>
+    <string name="review_label_comprador">Nombre del comprador</string>
+    <string name="review_label_doc_comprador">Cédula o NIT del comprador</string>
+    <string name="review_label_forma_pago">Forma de pago</string>
+    <string name="review_label_plazo">Plazo (días)</string>
+    <string name="review_label_medio_pago">Medio de pago</string>
+    <string name="review_label_inc">Impuesto al consumo (INC)</string>
+    <string name="review_label_bolsas">Impuesto a las bolsas</string>
+    <string name="review_label_otros">Otros impuestos</string>
+    <string name="review_label_cufe">CUFE / CUDE</string>
+    <string name="review_cufe_missing">No se encontró</string>
+    <string name="review_label_items">Ítems leídos</string>
+    <string name="review_deduction_ok">Cumple los requisitos visibles para la deducción del 1 %</string>
+    <string name="review_deduction_no">No sirve para la deducción del 1 %</string>
+    <string name="review_deduction_check">Revisa si sirve para la deducción del 1 %</string>
+    <string name="review_deduction_disclaimer">Información orientativa. Confírmala con un contador.</string>
+    <string name="review_delete">Eliminar factura</string>
+    <string name="review_delete_title">¿Eliminar esta factura?</string>
+    <string name="review_delete_message">Se borrará del teléfono junto con su foto. Si ya se subió a Google Drive, la copia de Drive se conserva.</string>
+    <string name="review_delete_confirm">Eliminar</string>
+    <string name="review_delete_cancel">Cancelar</string>
 
 </resources>

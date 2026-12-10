@@ -12,6 +12,10 @@ import kotlinx.serialization.Serializable
 
 // Pantallas con argumentos.
 @Serializable data class ReceiptReview(val path: String)
+@Serializable data class ReceiptEdit(val id: Long)
+
+// Pantallas secundarias sin argumentos.
+@Serializable object CategoryEditor
 
 data class TopLevelRoute<T : Any>(
     val name: Int,

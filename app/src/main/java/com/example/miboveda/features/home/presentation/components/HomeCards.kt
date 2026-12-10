@@ -17,9 +17,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -38,6 +36,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.miboveda.R
 import com.example.miboveda.features.home.presentation.states.HomeUiState
@@ -73,7 +72,7 @@ internal fun ScanReceiptCard(
                 Box(
                     modifier = Modifier
                         .size(48.dp)
-                        .background(MaterialTheme.colorScheme.onSurface, RoundedCornerShape(12.dp)),
+                        .background(white, RoundedCornerShape(12.dp)),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
@@ -86,7 +85,7 @@ internal fun ScanReceiptCard(
                 Column {
                     Text(
                         text = stringResource(R.string.scan_title),
-                        style = MaterialTheme.typography.displayLarge,
+                        style = MaterialTheme.typography.titleMedium,
                         color = cardTitle,
                     )
                     Text(
@@ -104,7 +103,7 @@ internal fun ScanReceiptCard(
                 shape = RoundedCornerShape(16.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = bigScanButton,
-                    contentColor = MaterialTheme.colorScheme.onSurface,
+                    contentColor = white,
                 ),
             ) {
                 Icon(
@@ -129,7 +128,6 @@ internal fun ScanReceiptCard(
 internal fun VaultCard(
     state: HomeUiState,
     modifier: Modifier = Modifier,
-    onNotificationsClick: () -> Unit = {},
 ) {
     val colors = MaterialTheme.colorScheme
     val shadowColor = colors.primaryContainer.copy(alpha = 0.45f)
@@ -147,37 +145,18 @@ internal fun VaultCard(
         color = colors.primaryContainer,
         contentColor = colors.onPrimaryContainer,
     ) {
-        Column(modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 16.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.Top,
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(R.string.vault_label),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = colors.tertiary,
-                    )
-                    Text(
-                        text = stringResource(R.string.vault_greeting, state.userName),
-                        style = MaterialTheme.typography.headlineSmall,
-                    )
-                }
-                FilledIconButton(
-                    onClick = onNotificationsClick,
-                    modifier = Modifier.size(40.dp),
-                    colors = IconButtonDefaults.filledIconButtonColors(
-                        containerColor = colors.surface,
-                        contentColor = colors.primaryContainer,
-                    ),
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_bell),
-                        contentDescription = stringResource(R.string.cd_notifications),
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
-            }
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(
+                text = stringResource(R.string.vault_label),
+                style = MaterialTheme.typography.labelSmall,
+                color = colors.tertiary,
+            )
+            Text(
+                text = stringResource(R.string.vault_greeting, state.userName),
+                style = MaterialTheme.typography.headlineSmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
 
             Spacer(Modifier.height(20.dp))
 
@@ -307,6 +286,7 @@ private fun DrawScope.drawBar(x: Float, width: Float, height: Float, color: andr
 @Composable
 internal fun RecentReceiptsHeader(
     modifier: Modifier = Modifier,
+    showSeeAll: Boolean = true,
     onSeeAllClick: () -> Unit = {},
 ) {
     Row(
@@ -319,15 +299,17 @@ internal fun RecentReceiptsHeader(
             style = MaterialTheme.typography.titleMedium,
             color = cardTitle,
         )
-        TextButton(
-            onClick = onSeeAllClick,
-            contentPadding = PaddingValues(0.dp),
-        ) {
-            Text(
-                text = stringResource(R.string.see_all),
-                style = MaterialTheme.typography.labelMedium,
-                color = bigScanButton,
-            )
+        if (showSeeAll) {
+            TextButton(
+                onClick = onSeeAllClick,
+                contentPadding = PaddingValues(0.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.see_all),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = bigScanButton,
+                )
+            }
         }
     }
 }

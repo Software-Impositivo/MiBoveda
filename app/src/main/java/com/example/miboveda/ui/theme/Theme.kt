@@ -23,7 +23,7 @@ private val MiBovedaLight = lightColorScheme(
     secondaryContainer = bgField,
     onSecondaryContainer = hintField,
     outline = borderField,
-    onSurface = white,
+    onSurface = cardTitle,                // texto sobre superficies claras (menús, diálogos)
     outlineVariant = borderContainers
 )
 

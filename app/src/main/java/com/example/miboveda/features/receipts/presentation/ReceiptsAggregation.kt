@@ -1,7 +1,6 @@
 package com.example.miboveda.features.receipts.presentation
 
 import com.example.miboveda.features.receipts.data.local.FacturaEntity
-import com.example.miboveda.features.receipts.domain.model.Categoria
 import java.time.Instant
 import java.time.ZoneId
 
@@ -11,9 +10,9 @@ fun List<FacturaEntity>.totalCents(): Long = sumOf { it.totalCents }
 /** Total de IVA en centavos. */
 fun List<FacturaEntity>.totalIvaCents(): Long = sumOf { it.ivaCents }
 
-/** Suma de gastos por categoría (solo las que tienen gasto). */
-fun List<FacturaEntity>.expenseByCategory(): Map<Categoria, Long> =
-    groupBy { it.categoria.toCategoria() }
+/** Suma de gastos por categoría (solo las que tienen gasto). Clave = etiqueta. */
+fun List<FacturaEntity>.expenseByCategory(): Map<String, Long> =
+    groupBy { CategoriaStore.labelFor(it.categoria) }
         .mapValues { (_, list) -> list.sumOf { it.totalCents } }
         .filterValues { it > 0 }
 
@@ -25,5 +24,14 @@ fun List<FacturaEntity>.expenseByMonth(year: Int): Map<Int, Long> {
         .mapValues { (_, list) -> list.sumOf { it.totalCents } }
 }
 
-private fun String.toCategoria(): Categoria =
-    Categoria.entries.firstOrNull { it.name == this } ?: Categoria.OTROS
+/** Gasto por semana del mes (1-5) para un año y mes dados. */
+fun List<FacturaEntity>.expenseByWeekOfMonth(year: Int, month: Int): Map<Int, Long> {
+    val zone = ZoneId.systemDefault()
+    return filter {
+        val d = Instant.ofEpochMilli(it.fecha).atZone(zone).toLocalDate()
+        d.year == year && d.monthValue == month
+    }.groupBy {
+        val d = Instant.ofEpochMilli(it.fecha).atZone(zone).toLocalDate()
+        (d.dayOfMonth - 1) / 7 + 1
+    }.mapValues { (_, list) -> list.sumOf { it.totalCents } }
+}
